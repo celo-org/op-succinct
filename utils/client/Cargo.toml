@@ -48,6 +48,7 @@ cfg-if.workspace = true
 alloy-celo-evm.workspace = true
 
 # celo-kona
+celo-derive.workspace = true
 celo-proof.workspace = true
 celo-genesis.workspace = true
 
