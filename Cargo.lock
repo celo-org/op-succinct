@@ -7959,6 +7959,7 @@ dependencies = [
  "anyhow",
  "async-trait",
  "c-kzg",
+ "celo-alloy-consensus",
  "celo-derive",
  "celo-genesis",
  "celo-proof",

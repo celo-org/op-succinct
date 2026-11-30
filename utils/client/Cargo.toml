@@ -55,4 +55,5 @@ celo-genesis.workspace = true
 [dev-dependencies]
 c-kzg = { workspace = true, features = ["std", "ethereum_kzg_settings"] }
 op-alloy-rpc-types-engine.workspace = true
+celo-alloy-consensus.workspace = true
 tokio.workspace = true
