@@ -27,6 +27,7 @@ ignore = [
   { id = "RUSTSEC-2026-0441", reason = "pin-utils, through hyper 1.8 and the AWS SDK's aws-smithy-http 0.62/0.63 and aws-smithy-runtime 1.11. hyper 1.9 and the latest aws-smithy releases drop it; remove once the AWS SDK crates in sp1-cluster, sp1-sdk and alloy-signer-aws move up." },
   { id = "RUSTSEC-2026-0542", reason = "Unmaintained advisory for humantime, used for duration parsing in host-utils directly and through humantime-serde. Remove once host-utils replaces both dependencies." },
   { id = "RUSTSEC-2026-0543", reason = "Unmaintained advisory for chrono, used directly by validity and transitively through SP1, SQLx, gcloud-sdk, and opentelemetry-stdout. Remove once these dependency paths migrate off chrono." },
+  { id = "RUSTSEC-2026-0620", reason = "curve25519-dalek 4.1.3, through sp1-curves. The AVX-512 bug is in scalar multiplication; sp1-curves only adds, doubles and (de)compresses points, which never use the vector backend. Remove once SP1 moves to >=5.1.0." },
 ]
 
 [licenses]
