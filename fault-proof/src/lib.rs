@@ -358,7 +358,8 @@ mod tests {
         });
         let provider = RootProvider::new(RpcClient::new(transport, true));
         let contract = OPSuccinctFaultDisputeGame::new(target, provider);
-        for (estimate, gas_limit) in [(166_500u64, 300_000), (300_000, 300_000), (350_000, 350_000)]
+        for (estimate, gas_limit) in
+            [(166_500u64, 300_000), (300_000, 300_000), (350_000, 350_000), (u64::MAX, u64::MAX)]
         {
             asserter.push_success(&format!("{estimate:#x}"));
             let tx = close_game_transaction(&contract, sender).await.unwrap();
