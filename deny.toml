@@ -151,7 +151,7 @@ crate = "hokulea-zkvm-verification"
 expression = "LicenseRef-hokulea-unlicensed"
 license-files = []
 
-# Reviewed at hokulea rev 848eb92 (Layr-Labs/hokulea#342).
+# Reviewed at hokulea-client/v1.5.0.
 [[licenses.clarify]]
 crate = "hokulea-sp1-bn-verifier"
 expression = "LicenseRef-hokulea-unlicensed"
