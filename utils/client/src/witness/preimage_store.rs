@@ -83,3 +83,75 @@ impl PreimageOracleClient for PreimageStore {
 impl FlushableCache for PreimageStore {
     fn flush(&self) {}
 }
+
+/// A [`PreimageStore`] read by the range program: a key missing from the witness panics.
+///
+/// Kona treats some oracle errors as protocol outcomes rather than failures: span batch validation
+/// skips a batch whose parent or overlapped blocks cannot be read. The prover chooses which
+/// preimages the witness contains, so an error would let it choose that outcome. Panicking makes a
+/// witness with a missing preimage unprovable instead.
+///
+/// Same as `WitnessOracle` in Kona's SP1 client (ethereum-optimism/optimism#23235).
+#[derive(Clone, Debug)]
+pub struct WitnessOracle(PreimageStore);
+
+impl WitnessOracle {
+    /// Crate-private so that only
+    /// [`WitnessData::get_oracle_and_blob_provider`](super::WitnessData::get_oracle_and_blob_provider),
+    /// which first checks the preimages, can construct one.
+    pub(crate) const fn new(store: PreimageStore) -> Self {
+        Self(store)
+    }
+}
+
+#[async_trait]
+impl HintWriterClient for WitnessOracle {
+    async fn write(&self, _hint: &str) -> PreimageOracleResult<()> {
+        Ok(())
+    }
+}
+
+#[async_trait]
+impl PreimageOracleClient for WitnessOracle {
+    async fn get(&self, key: PreimageKey) -> PreimageOracleResult<Vec<u8>> {
+        let Some(value) = self.0.preimage_map.get(&key) else {
+            panic!("requested preimage key not present in witness: {key}");
+        };
+        Ok(value.clone())
+    }
+
+    async fn get_exact(&self, key: PreimageKey, buf: &mut [u8]) -> PreimageOracleResult<()> {
+        buf.copy_from_slice(&self.get(key).await?);
+        Ok(())
+    }
+}
+
+impl FlushableCache for WitnessOracle {
+    fn flush(&self) {}
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::witness::{BlobData, DefaultWitnessData, WitnessData};
+
+    async fn read_from_witness(stored: &[u8], requested: &[u8]) -> Vec<u8> {
+        let key = |value: &[u8]| PreimageKey::new_keccak256(*keccak256(value));
+        let mut store = PreimageStore::default();
+        store.save_preimage(key(stored), stored.to_vec()).unwrap();
+        let witness = DefaultWitnessData::from_parts(store, BlobData::default());
+        let (oracle, _) = witness.get_oracle_and_blob_provider().await.unwrap();
+        oracle.get(key(requested)).await.unwrap_or_default()
+    }
+
+    #[tokio::test]
+    async fn witness_oracle_returns_present_preimage() {
+        assert_eq!(read_from_witness(b"a", b"a").await, b"a");
+    }
+
+    #[tokio::test]
+    #[should_panic(expected = "requested preimage key not present in witness")]
+    async fn witness_oracle_panics_on_missing_preimage() {
+        read_from_witness(b"a", b"b").await;
+    }
+}
