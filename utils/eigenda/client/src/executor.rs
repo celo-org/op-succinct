@@ -4,16 +4,15 @@ use anyhow::{anyhow, Result};
 use async_trait::async_trait;
 use celo_derive::CeloEthereumDataSource;
 use celo_genesis::CeloRollupConfig;
-use celo_proof::CeloOracleL2ChainProvider;
+use celo_proof::{
+    new_celo_oracle_pipeline, CeloDerivationPipeline, CeloOracleL2ChainProvider, CeloOraclePipeline,
+};
 use hokulea_eigenda::{EigenDADataSource, EigenDAPreimageProvider, EigenDAPreimageSource};
 use kona_derive::BlobProvider;
 use kona_driver::PipelineCursor;
 use kona_genesis::L1ChainConfig;
 use kona_preimage::CommsClient;
-use kona_proof::{
-    l1::{OracleL1ChainProvider, OraclePipeline},
-    FlushableCache,
-};
+use kona_proof::{l1::OracleL1ChainProvider, FlushableCache};
 use op_succinct_client_utils::witness::executor::WitnessExecutor;
 use spin::RwLock;
 
@@ -41,7 +40,7 @@ where
 #[async_trait]
 impl<O, B, E> WitnessExecutor for EigenDAWitnessExecutor<O, B, E>
 where
-    O: CommsClient + FlushableCache + Send + Sync + Debug,
+    O: CommsClient + FlushableCache + Send + Sync + Debug + 'static,
     B: BlobProvider + Send + Sync + Debug + Clone,
     E: EigenDAPreimageProvider + Send + Sync + Debug + Clone,
 {
@@ -60,7 +59,8 @@ where
         beacon: Self::B,
         l1_provider: Self::L1,
         l2_provider: Self::L2,
-    ) -> Result<OraclePipeline<Self::O, Self::L1, Self::L2, Self::DA>> {
+    ) -> Result<CeloOraclePipeline<Self::O, CeloDerivationPipeline<Self::DA, Self::L1, Self::L2>>>
+    {
         let ethereum_data_source =
             CeloEthereumDataSource::new_from_parts(l1_provider.clone(), beacon, &rollup_config)
                 .map_err(|e| anyhow!("failed to build Celo Ethereum data source: {e}"))?;
@@ -68,7 +68,7 @@ where
             EigenDAPreimageSource::new(self.eigenda_preimage_provider.clone());
         let da_provider = EigenDADataSource::new(ethereum_data_source, eigenda_preimage_source);
 
-        Ok(OraclePipeline::new(
+        Ok(new_celo_oracle_pipeline(
             Arc::new(rollup_config.op_rollup_config.clone()),
             l1_config,
             cursor,

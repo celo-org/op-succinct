@@ -203,8 +203,8 @@ where
     ///      own game.
     ///    - Finalized UNDECIDED challenger-won games are marked for close.
     ///    - Closed challenger-won games are marked for bond claim if there is credit to claim.
-    ///    - Expired unchallenged games, closed challenger-won games with no remaining credit, and
-    ///      games that resolve as defender wins are evicted.
+    ///    - Expired unchallenged games created by other signers, closed challenger-won games with
+    ///      no remaining credit, and games that resolve as defender wins are evicted.
     pub async fn sync_state(&self) -> Result<()> {
         let _sync_guard = self.sync_lock.lock().await;
         let snapshot = self.l1_sync_snapshot().await?;
@@ -381,72 +381,69 @@ where
         game.deadline = U256::from(claim_data.deadline).to::<u64>();
         game.clear_action_flags();
 
-        match status {
-            GameStatus::IN_PROGRESS => {
-                let is_game_over = now_ts >= game.deadline;
-                match game.proposal_status {
-                    ProposalStatus::Unchallenged => {
-                        // A challenge near the deadline may still be ahead of the pinned block.
-                        // The contract treats the deadline as expired only once time passes it.
-                        if snapshot.confirmed_timestamp > game.deadline {
-                            match &game.validation {
-                                GameValidation::Unavailable(reason) => {
-                                    tracing::error!(
-                                        game_index = %game.index,
-                                        game_address = ?game.address,
-                                        l2_block_number = %game.l2_block_number,
-                                        deadline = game.deadline,
-                                        ?reason,
-                                        "Game expired before validation became available"
-                                    );
-                                    metrics::counter!(EXPIRED_UNVERIFIABLE_GAMES).increment(1);
-                                }
-                                GameValidation::Invalid(reason) => {
-                                    tracing::error!(
-                                        game_index = %game.index,
-                                        game_address = ?game.address,
-                                        l2_block_number = %game.l2_block_number,
-                                        deadline = game.deadline,
-                                        ?reason,
-                                        "Invalid game expired without being challenged"
-                                    );
-                                    metrics::counter!(EXPIRED_INVALID_GAMES).increment(1);
-                                }
-                                GameValidation::Valid => {}
-                            }
-                            return Ok(GameSyncAction::Remove(game.index));
-                        }
+        let expired_game = if game.should_record_expiry &&
+            !matches!(game.validation, GameValidation::Valid) &&
+            snapshot.confirmed_timestamp > game.deadline &&
+            claim_data.counteredBy == Address::ZERO &&
+            claim_data.prover == Address::ZERO
+        {
+            // A child can resolve before its deadline when its parent loses.
+            // Only report expiry if resolution happened after the deadline.
+            let expired_before_resolution = status == GameStatus::IN_PROGRESS ||
+                contract.resolvedAt().block(pinned_block).call().await? > game.deadline;
+            game.should_record_expiry = false;
+            expired_before_resolution.then(|| game.clone())
+        } else {
+            None
+        };
 
-                        if !is_game_over {
-                            if game.validation.is_unavailable() {
-                                game.validation = self.validate_game(&game, now_ts).await;
+        let action = match status {
+            GameStatus::IN_PROGRESS => {
+                // Keep the creator's games in case another actor resolves and closes them.
+                if game.proposal_status == ProposalStatus::Unchallenged &&
+                    snapshot.confirmed_timestamp > game.deadline &&
+                    game.creator != signer_address
+                {
+                    GameSyncAction::Remove(game.index)
+                } else {
+                    let is_game_over = now_ts >= game.deadline;
+                    match game.proposal_status {
+                        ProposalStatus::Unchallenged => {
+                            if !is_game_over {
+                                if game.validation.is_unavailable() {
+                                    game.validation = self.validate_game(&game, now_ts).await;
+                                }
+                                let invalid = game.validation.is_invalid();
+                                let parent_lost = if invalid {
+                                    false
+                                } else {
+                                    is_parent_challenger_wins(
+                                        game.parent_index,
+                                        &self.factory,
+                                        pinned_block,
+                                    )
+                                    .await?
+                                };
+                                game.should_attempt_to_challenge =
+                                    game.validation.is_invalid() || parent_lost;
                             }
-                            let invalid = game.validation.is_invalid();
-                            let parent_lost = if invalid {
-                                false
-                            } else {
-                                is_parent_challenger_wins(
+                        }
+                        ProposalStatus::Challenged => {
+                            let is_own_game = claim_data.counteredBy == signer_address;
+                            game.should_attempt_to_resolve = is_game_over &&
+                                is_own_game &&
+                                is_parent_resolved(
                                     game.parent_index,
                                     &self.factory,
                                     pinned_block,
                                 )
-                                .await?
-                            };
-                            game.should_attempt_to_challenge =
-                                game.validation.is_invalid() || parent_lost;
-                        }
-                    }
-                    ProposalStatus::Challenged => {
-                        let is_own_game = claim_data.counteredBy == signer_address;
-                        game.should_attempt_to_resolve = is_game_over &&
-                            is_own_game &&
-                            is_parent_resolved(game.parent_index, &self.factory, pinned_block)
                                 .await?;
+                        }
+                        _ => {}
                     }
-                    _ => {}
-                }
 
-                Ok(GameSyncAction::Update(game))
+                    GameSyncAction::Update(game)
+                }
             }
             GameStatus::CHALLENGER_WINS => {
                 let is_finalized = self
@@ -456,31 +453,39 @@ where
                     .call()
                     .await?;
                 if !is_finalized {
-                    return Ok(GameSyncAction::Update(game));
-                }
-                let mode = contract.bondDistributionMode().block(pinned_block).call().await?;
-                if mode == BOND_DISTRIBUTION_MODE_UNDECIDED {
-                    // Closing costs gas even when this signer has no claim.
-                    if claim_data.counteredBy != signer_address {
-                        self.close_game_failures.lock().await.remove(&game.address);
-                        return Ok(GameSyncAction::Remove(game.index));
-                    }
-                    game.should_attempt_to_close_game = true;
-                    return Ok(GameSyncAction::Update(game));
-                }
-                self.close_game_failures.lock().await.remove(&game.address);
-                let credit = contract.credit(signer_address).block(pinned_block).call().await?;
-
-                if credit == U256::ZERO {
-                    Ok(GameSyncAction::Remove(game.index))
+                    GameSyncAction::Update(game)
                 } else {
-                    game.should_attempt_to_claim_bond = true;
-                    Ok(GameSyncAction::Update(game))
+                    let mode = contract.bondDistributionMode().block(pinned_block).call().await?;
+                    if mode == BOND_DISTRIBUTION_MODE_UNDECIDED {
+                        // Closing costs gas even when this signer has no claim.
+                        if claim_data.counteredBy != signer_address {
+                            self.close_game_failures.lock().await.remove(&game.address);
+                            GameSyncAction::Remove(game.index)
+                        } else {
+                            game.should_attempt_to_close_game = true;
+                            GameSyncAction::Update(game)
+                        }
+                    } else {
+                        self.close_game_failures.lock().await.remove(&game.address);
+                        let credit =
+                            contract.credit(signer_address).block(pinned_block).call().await?;
+
+                        if credit == U256::ZERO {
+                            GameSyncAction::Remove(game.index)
+                        } else {
+                            game.should_attempt_to_claim_bond = true;
+                            GameSyncAction::Update(game)
+                        }
+                    }
                 }
             }
-            GameStatus::DEFENDER_WINS => Ok(GameSyncAction::Remove(game.index)),
+            GameStatus::DEFENDER_WINS => GameSyncAction::Remove(game.index),
             _ => unreachable!("Unexpected game status: {:?}", status),
+        };
+        if let Some(game) = expired_game {
+            game.record_expiry();
         }
+        Ok(action)
     }
 
     async fn validate_game(&self, game: &Game, now_timestamp: u64) -> GameValidation {
@@ -492,7 +497,7 @@ where
 
     /// Fetch game from the factory.
     ///
-    /// Skip unsupported games and unchallenged games already expired at discovery.
+    /// Skip unsupported games and expired unchallenged games created by another signer.
     async fn fetch_game(&self, index: U256, snapshot: L1SyncSnapshot) -> Result<()> {
         let pinned_block = snapshot.pinned_block;
         let game = self.factory.gameAtIndex(index).block(pinned_block).call().await?;
@@ -537,10 +542,12 @@ where
 
         let claim_data = contract.claimData().block(pinned_block).call().await?;
         let status = contract.status().block(pinned_block).call().await?;
+        let creator = contract.gameCreator().block(pinned_block).call().await?;
         let deadline = U256::from(claim_data.deadline).to::<u64>();
         if status == GameStatus::IN_PROGRESS &&
             claim_data.status == ProposalStatus::Unchallenged &&
-            snapshot.confirmed_timestamp > deadline
+            snapshot.confirmed_timestamp > deadline &&
+            creator != self.signer.address()
         {
             return Ok(());
         }
@@ -554,12 +561,16 @@ where
             Game {
                 index,
                 address: game_address,
+                creator,
                 parent_index: claim_data.parentIndex,
                 l2_block_number,
                 output_root,
                 l1_head: l1_head.into(),
                 deadline,
                 validation: initial_game_validation(l2_block_number),
+                should_record_expiry: status == GameStatus::IN_PROGRESS &&
+                    claim_data.status == ProposalStatus::Unchallenged &&
+                    snapshot.latest_timestamp < deadline,
                 status,
                 proposal_status: claim_data.status,
                 should_attempt_to_challenge: false,
@@ -1129,12 +1140,15 @@ where
 pub struct Game {
     pub index: U256,
     pub address: Address,
+    pub creator: Address,
     pub parent_index: u32,
     pub l2_block_number: U256,
     pub output_root: B256,
     pub l1_head: B256,
     pub deadline: u64,
     pub validation: GameValidation,
+    /// Observed while the latest challenge window was open, with no expiry event recorded yet.
+    pub should_record_expiry: bool,
     pub status: GameStatus,
     pub proposal_status: ProposalStatus,
     pub should_attempt_to_challenge: bool,
@@ -1144,6 +1158,34 @@ pub struct Game {
 }
 
 impl Game {
+    fn record_expiry(&self) {
+        match &self.validation {
+            GameValidation::Unavailable(reason) => {
+                tracing::error!(
+                    game_index = %self.index,
+                    game_address = ?self.address,
+                    l2_block_number = %self.l2_block_number,
+                    deadline = self.deadline,
+                    ?reason,
+                    "Game expired before validation became available"
+                );
+                metrics::counter!(EXPIRED_UNVERIFIABLE_GAMES).increment(1);
+            }
+            GameValidation::Invalid(reason) => {
+                tracing::error!(
+                    game_index = %self.index,
+                    game_address = ?self.address,
+                    l2_block_number = %self.l2_block_number,
+                    deadline = self.deadline,
+                    ?reason,
+                    "Invalid game expired without being challenged"
+                );
+                metrics::counter!(EXPIRED_INVALID_GAMES).increment(1);
+            }
+            GameValidation::Valid => {}
+        }
+    }
+
     fn validation_request(&self, now_timestamp: u64) -> GameValidationRequest {
         GameValidationRequest {
             game_index: self.index,
@@ -1403,12 +1445,14 @@ mod tests {
         Game {
             index: U256::ZERO,
             address: Address::ZERO,
+            creator: Address::ZERO,
             parent_index: u32::MAX,
             l2_block_number: U256::from(7),
             output_root: B256::ZERO,
             l1_head: B256::repeat_byte(0x55),
             deadline: 100,
             validation,
+            should_record_expiry: true,
             status: GameStatus::IN_PROGRESS,
             proposal_status: ProposalStatus::Unchallenged,
             should_attempt_to_challenge: false,
@@ -1618,6 +1662,7 @@ mod tests {
     ) {
         push_game_identity(mock, address);
         push_unchallenged_game_state(mock, address, parent_index, 100);
+        mock.push_success(eth_call_key(address, "gameCreator()"), &Address::ZERO.abi_encode());
         mock.push_success(eth_call_key(address, "l2BlockNumber()"), &U256::from(7).abi_encode());
         mock.push_success(eth_call_key(address, "rootClaim()"), &B256::ZERO.abi_encode());
         mock.push_success(eth_call_key(address, "l1Head()"), &B256::repeat_byte(0x55).abi_encode());
@@ -1956,6 +2001,7 @@ mod tests {
         let address = Address::repeat_byte(0x11);
         push_game_identity(&mock, address);
         push_unchallenged_game_state(&mock, address, u32::MAX, 100);
+        mock.push_success(eth_call_key(address, "gameCreator()"), &Address::ZERO.abi_encode());
 
         challenger.sync_state().await.unwrap();
 
@@ -1985,6 +2031,399 @@ mod tests {
             assert_eq!(validator.requests.lock().unwrap().len(), 1);
             assert!(l1_asserter.read_q().is_empty());
         }
+    }
+
+    fn push_creator_discovery(mock: &RequestAwareMock, address: Address, creator: Address) {
+        push_game_identity(mock, address);
+        push_unchallenged_game_state(mock, address, u32::MAX, 100);
+        mock.push_success(eth_call_key(address, "gameCreator()"), &creator.abi_encode());
+        mock.push_success(eth_call_key(address, "l2BlockNumber()"), &U256::from(7).abi_encode());
+        mock.push_success(eth_call_key(address, "rootClaim()"), &B256::ZERO.abi_encode());
+        mock.push_success(eth_call_key(address, "l1Head()"), &B256::repeat_byte(0x55).abi_encode());
+    }
+
+    #[rstest::rstest]
+    #[case::tracked_before_expiry(50)]
+    #[case::discovered_after_expiry(101)]
+    #[tokio::test]
+    async fn creator_game_survives_expiry_for_existing_claim(#[case] discovered_at: u64) {
+        for (validation, unavailable_count, invalid_count) in [
+            (GameValidation::Valid, 0, 0),
+            (GameValidation::Invalid(InvalidReason::OutputRootMismatch), 0, 1),
+            (GameValidation::Unavailable(UnavailableReason::ValidationPending), 1, 0),
+        ] {
+            let (challenger, validator, mock) = challenger_with_request_aware_validator([]);
+            let signer = challenger.signer.address();
+            let address = Address::repeat_byte(0x11);
+            let recorder = metrics_exporter_prometheus::PrometheusBuilder::new().build_recorder();
+            let _guard = metrics::set_default_local_recorder(&recorder);
+            metrics::counter!(EXPIRED_UNVERIFIABLE_GAMES).absolute(0);
+            metrics::counter!(EXPIRED_INVALID_GAMES).absolute(0);
+            push_creator_discovery(&mock, address, signer);
+            challenger
+                .fetch_game(U256::ZERO, test_snapshot(BlockId::latest(), discovered_at))
+                .await
+                .unwrap();
+            let mut game = challenger
+                .state
+                .lock()
+                .await
+                .games
+                .get(&U256::ZERO)
+                .cloned()
+                .expect("creator game must be discovered even after expiry");
+            game.validation = validation.clone();
+
+            for timestamp in [101, 102] {
+                push_unchallenged_game_state(&mock, address, u32::MAX, 100);
+                let action = challenger
+                    .sync_game(game, test_snapshot(BlockId::latest(), timestamp), signer)
+                    .await
+                    .unwrap();
+                let GameSyncAction::Update(updated) = action else {
+                    panic!("creator game must survive expiry for existing claims")
+                };
+                assert!(!updated.should_attempt_to_challenge);
+                assert!(!updated.should_attempt_to_resolve);
+                assert!(!updated.should_attempt_to_close_game);
+                assert!(!updated.should_attempt_to_claim_bond);
+                game = updated;
+                let expected_unavailable = if discovered_at == 50 { unavailable_count } else { 0 };
+                let expected_invalid = if discovered_at == 50 { invalid_count } else { 0 };
+                let sample = recorder.handle().render();
+                assert!(sample
+                    .contains(&format!("{EXPIRED_UNVERIFIABLE_GAMES} {expected_unavailable}\n")));
+                assert!(sample.contains(&format!("{EXPIRED_INVALID_GAMES} {expected_invalid}\n")));
+            }
+
+            // Another actor has resolved and closed this game in REFUND mode.
+            for credit in [7u64, 0] {
+                mock.push_success(
+                    eth_call_key(address, "status()"),
+                    &GameStatus::CHALLENGER_WINS.abi_encode(),
+                );
+                mock.push_success(
+                    eth_call_key(address, "claimData()"),
+                    &ClaimData {
+                        parentIndex: u32::MAX,
+                        counteredBy: Address::ZERO,
+                        prover: Address::ZERO,
+                        claim: B256::ZERO,
+                        status: ProposalStatus::Resolved,
+                        deadline: 100,
+                    }
+                    .abi_encode(),
+                );
+                mock.push_success(
+                    eth_call_key(Address::ZERO, "isGameFinalized(address)"),
+                    &true.abi_encode(),
+                );
+                mock.push_success(
+                    eth_call_key(address, "bondDistributionMode()"),
+                    &U256::from(2).abi_encode(),
+                );
+                mock.push_success(
+                    eth_call_key(address, "credit(address)"),
+                    &U256::from(credit).abi_encode(),
+                );
+                let action = challenger
+                    .sync_game(game.clone(), test_snapshot(BlockId::latest(), 200), signer)
+                    .await
+                    .unwrap();
+                if credit == 0 {
+                    assert!(matches!(action, GameSyncAction::Remove(_)));
+                } else {
+                    let GameSyncAction::Update(updated) = action else {
+                        panic!("existing refund credit must remain claimable")
+                    };
+                    assert!(updated.should_attempt_to_claim_bond);
+                    assert!(!updated.should_attempt_to_resolve);
+                    assert!(!updated.should_attempt_to_close_game);
+                    game = updated;
+                }
+            }
+            assert!(validator.requests.lock().unwrap().is_empty());
+            assert!(mock.responses.read().unwrap().values().all(|queue| queue.is_empty()));
+        }
+    }
+
+    #[tokio::test]
+    async fn creator_game_preserves_existing_resolved_removal_policies() {
+        for status in [GameStatus::DEFENDER_WINS, GameStatus::CHALLENGER_WINS] {
+            let (challenger, _, mock) = challenger_with_request_aware_validator([]);
+            let signer = challenger.signer.address();
+            let address = Address::repeat_byte(0x11);
+            push_creator_discovery(&mock, address, signer);
+            challenger.fetch_game(U256::ZERO, test_snapshot(BlockId::latest(), 50)).await.unwrap();
+            let mut game = challenger.state.lock().await.games.get(&U256::ZERO).cloned().unwrap();
+            game.validation = GameValidation::Valid;
+            mock.push_success(eth_call_key(address, "status()"), &status.abi_encode());
+            mock.push_success(
+                eth_call_key(address, "claimData()"),
+                &ClaimData {
+                    parentIndex: u32::MAX,
+                    counteredBy: Address::ZERO,
+                    prover: Address::ZERO,
+                    claim: B256::ZERO,
+                    status: ProposalStatus::Resolved,
+                    deadline: 100,
+                }
+                .abi_encode(),
+            );
+            if status == GameStatus::CHALLENGER_WINS {
+                mock.push_success(
+                    eth_call_key(Address::ZERO, "isGameFinalized(address)"),
+                    &true.abi_encode(),
+                );
+                mock.push_success(
+                    eth_call_key(address, "bondDistributionMode()"),
+                    &U256::ZERO.abi_encode(),
+                );
+            }
+            let action = challenger
+                .sync_game(game, test_snapshot(BlockId::latest(), 200), signer)
+                .await
+                .unwrap();
+            assert!(matches!(action, GameSyncAction::Remove(_)));
+        }
+    }
+
+    #[tokio::test]
+    async fn sync_records_expiry_when_proposer_resolves_between_polls() {
+        for (validation, expected_unavailable, expected_invalid) in [
+            (GameValidation::Unavailable(UnavailableReason::ValidationPending), 1, 0),
+            (GameValidation::Invalid(InvalidReason::OutputRootMismatch), 0, 1),
+        ] {
+            let (challenger, validator, mock) = challenger_with_request_aware_validator([]);
+            let recorder = metrics_exporter_prometheus::PrometheusBuilder::new().build_recorder();
+            let _guard = metrics::set_default_local_recorder(&recorder);
+            metrics::counter!(EXPIRED_UNVERIFIABLE_GAMES).absolute(0);
+            metrics::counter!(EXPIRED_INVALID_GAMES).absolute(0);
+            let game = test_game(validation);
+            {
+                let mut state = challenger.state.lock().await;
+                state.cursor = Some(game.index);
+                state.games.insert(game.index, game.clone());
+            }
+
+            for number in [10, 11] {
+                let mut block: Block = Block::default();
+                block.header.number = number;
+                block.header.timestamp = 200;
+                block.header.hash = B256::repeat_byte(number as u8);
+                mock.push_success("eth_getBlockByNumber", &Some(block));
+                mock.push_success(
+                    eth_call_key(Address::ZERO, "gameCount()"),
+                    &U256::from(1).abi_encode(),
+                );
+                if number == 10 {
+                    mock.push_success(
+                        eth_call_key(game.address, "status()"),
+                        &GameStatus::DEFENDER_WINS.abi_encode(),
+                    );
+                    mock.push_success(
+                        eth_call_key(game.address, "claimData()"),
+                        &ClaimData {
+                            parentIndex: u32::MAX,
+                            counteredBy: Address::ZERO,
+                            prover: Address::ZERO,
+                            claim: B256::ZERO,
+                            status: ProposalStatus::Resolved,
+                            deadline: 100,
+                        }
+                        .abi_encode(),
+                    );
+                    mock.push_success(
+                        eth_call_key(game.address, "resolvedAt()"),
+                        &101u64.abi_encode(),
+                    );
+                }
+
+                challenger.sync_state().await.unwrap();
+                assert!(challenger.state.lock().await.games.is_empty());
+                let sample = recorder.handle().render();
+                assert!(
+                    sample.contains(&format!(
+                        "{EXPIRED_UNVERIFIABLE_GAMES} {expected_unavailable}\n"
+                    )),
+                    "{sample}"
+                );
+                assert!(
+                    sample.contains(&format!("{EXPIRED_INVALID_GAMES} {expected_invalid}\n")),
+                    "{sample}"
+                );
+            }
+            assert!(validator.requests.lock().unwrap().is_empty());
+            assert!(mock.responses.read().unwrap().values().all(|queue| queue.is_empty()));
+        }
+    }
+
+    #[tokio::test]
+    async fn expiry_reporting_excludes_historical_games_and_completed_responses() {
+        for (observed, countered_by, prover, resolved_at) in [
+            (false, Address::ZERO, Address::ZERO, None),
+            (true, Address::repeat_byte(0x33), Address::ZERO, None),
+            (true, Address::ZERO, Address::repeat_byte(0x44), None),
+            (true, Address::ZERO, Address::ZERO, Some(90u64)),
+            (true, Address::ZERO, Address::ZERO, Some(100u64)),
+        ] {
+            let asserter = Asserter::new();
+            let challenger = test_challenger(&asserter);
+            let recorder = metrics_exporter_prometheus::PrometheusBuilder::new().build_recorder();
+            let _guard = metrics::set_default_local_recorder(&recorder);
+            metrics::counter!(EXPIRED_UNVERIFIABLE_GAMES).absolute(0);
+            let mut game =
+                test_game(GameValidation::Unavailable(UnavailableReason::ValidationPending));
+            game.should_record_expiry = observed;
+            asserter.push_success(&GameStatus::DEFENDER_WINS.abi_encode());
+            asserter.push_success(
+                &ClaimData {
+                    parentIndex: u32::MAX,
+                    counteredBy: countered_by,
+                    prover,
+                    claim: B256::ZERO,
+                    status: ProposalStatus::Resolved,
+                    deadline: 100,
+                }
+                .abi_encode(),
+            );
+            if let Some(timestamp) = resolved_at {
+                asserter.push_success(&timestamp.abi_encode());
+            }
+            let action = challenger
+                .sync_game(game, test_snapshot(BlockId::latest(), 200), challenger.signer.address())
+                .await
+                .unwrap();
+            assert!(matches!(action, GameSyncAction::Remove(_)));
+            assert!(recorder
+                .handle()
+                .render()
+                .contains(&format!("{EXPIRED_UNVERIFIABLE_GAMES} 0\n")));
+            assert!(asserter.read_q().is_empty());
+        }
+    }
+
+    #[tokio::test]
+    async fn retained_game_records_expiry_once_after_successful_refresh() {
+        let asserter = Asserter::new();
+        let challenger = test_challenger(&asserter);
+        let recorder = metrics_exporter_prometheus::PrometheusBuilder::new().build_recorder();
+        let _guard = metrics::set_default_local_recorder(&recorder);
+        metrics::counter!(EXPIRED_UNVERIFIABLE_GAMES).absolute(0);
+        let mut game = test_game(GameValidation::Unavailable(UnavailableReason::ValidationPending));
+        for (attempt, expected) in [(0, 0), (1, 1), (2, 1)] {
+            asserter.push_success(&GameStatus::CHALLENGER_WINS.abi_encode());
+            asserter.push_success(
+                &ClaimData {
+                    parentIndex: u32::MAX,
+                    counteredBy: Address::ZERO,
+                    prover: Address::ZERO,
+                    claim: B256::ZERO,
+                    status: ProposalStatus::Resolved,
+                    deadline: 100,
+                }
+                .abi_encode(),
+            );
+            if attempt < 2 {
+                asserter.push_success(&101u64.abi_encode());
+            }
+            if attempt == 0 {
+                asserter.push_failure_msg("finality RPC unavailable");
+            } else {
+                asserter.push_success(&false.abi_encode());
+            }
+            let result = challenger
+                .sync_game(
+                    game.clone(),
+                    test_snapshot(BlockId::latest(), 200),
+                    challenger.signer.address(),
+                )
+                .await;
+            if attempt == 0 {
+                assert!(format!("{:#}", result.err().unwrap()).contains("finality RPC unavailable"));
+            } else {
+                let GameSyncAction::Update(updated) = result.unwrap() else {
+                    panic!("unfinalized game must remain cached")
+                };
+                game = updated;
+                assert!(!game.should_record_expiry);
+            }
+            assert!(recorder
+                .handle()
+                .render()
+                .contains(&format!("{EXPIRED_UNVERIFIABLE_GAMES} {expected}\n")));
+            assert!(asserter.read_q().is_empty());
+        }
+    }
+
+    #[tokio::test]
+    async fn discovery_after_latest_deadline_does_not_report_expiry() {
+        let (mut challenger, validator, mock) = challenger_with_request_aware_validator([]);
+        challenger.config.sync_l1_confirmations = 5;
+        let recorder = metrics_exporter_prometheus::PrometheusBuilder::new().build_recorder();
+        let _guard = metrics::set_default_local_recorder(&recorder);
+        metrics::counter!(EXPIRED_UNVERIFIABLE_GAMES).absolute(0);
+        let address = Address::repeat_byte(0x11);
+        for (latest, confirmed, latest_timestamp, confirmed_timestamp) in
+            [(10u64, 5u64, 110u64, 90u64), (15, 10, 125, 110)]
+        {
+            for (number, timestamp) in
+                [(latest, latest_timestamp), (confirmed, confirmed_timestamp)]
+            {
+                let mut block: Block = Block::default();
+                block.header.number = number;
+                block.header.timestamp = timestamp;
+                block.header.hash = B256::repeat_byte(number as u8);
+                mock.push_success("eth_getBlockByNumber", &Some(block));
+            }
+            mock.push_success(
+                eth_call_key(Address::ZERO, "gameCount()"),
+                &U256::from(1).abi_encode(),
+            );
+            if latest == 10 {
+                push_discovered_game_request_aware(&mock, address, u32::MAX);
+                push_unchallenged_game_state(&mock, address, u32::MAX, 100);
+            } else {
+                mock.push_success(
+                    eth_call_key(address, "status()"),
+                    &GameStatus::DEFENDER_WINS.abi_encode(),
+                );
+                mock.push_success(
+                    eth_call_key(address, "claimData()"),
+                    &ClaimData {
+                        parentIndex: u32::MAX,
+                        counteredBy: Address::ZERO,
+                        prover: Address::ZERO,
+                        claim: B256::ZERO,
+                        status: ProposalStatus::Resolved,
+                        deadline: 100,
+                    }
+                    .abi_encode(),
+                );
+            }
+            challenger.sync_state().await.unwrap();
+            if latest == 10 {
+                assert!(
+                    !challenger
+                        .state
+                        .lock()
+                        .await
+                        .games
+                        .get(&U256::ZERO)
+                        .unwrap()
+                        .should_record_expiry,
+                    "discovery after the actionable deadline must not count a missed validation"
+                );
+            } else {
+                assert!(challenger.state.lock().await.games.is_empty());
+            }
+            assert!(recorder
+                .handle()
+                .render()
+                .contains(&format!("{EXPIRED_UNVERIFIABLE_GAMES} 0\n")));
+        }
+        assert!(validator.requests.lock().unwrap().is_empty());
+        assert!(mock.responses.read().unwrap().values().all(|queue| queue.is_empty()));
     }
 
     #[tokio::test]

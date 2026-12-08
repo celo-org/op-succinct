@@ -16,3 +16,6 @@ pub mod witness;
 
 #[cfg(test)]
 mod kzg_fixtures;
+
+#[cfg(test)]
+mod cgt_v2_pin_tests;

@@ -481,6 +481,7 @@ build-elfs: build-range-elfs build-agg-elf
 # Build ELF files for range programs.
 build-range-elfs:
     #!/usr/bin/env bash
+    set -euo pipefail
 
     cd programs/range/ethereum
     ~/.sp1/bin/cargo-prove prove build --elf-name range-elf-embedded --docker --tag v6.10.0 --output-directory ../../../elf
@@ -491,6 +492,7 @@ build-range-elfs:
 # Build ELF file for aggregation program.
 build-agg-elf:
     #!/usr/bin/env bash
+    set -euo pipefail
 
     cd programs/aggregation
     ~/.sp1/bin/cargo-prove prove build --elf-name aggregation-elf --docker --tag v6.10.0 --output-directory ../../elf

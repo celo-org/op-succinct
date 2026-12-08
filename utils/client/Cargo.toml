@@ -48,10 +48,12 @@ cfg-if.workspace = true
 alloy-celo-evm.workspace = true
 
 # celo-kona
+celo-derive.workspace = true
 celo-proof.workspace = true
 celo-genesis.workspace = true
 
 [dev-dependencies]
 c-kzg = { workspace = true, features = ["std", "ethereum_kzg_settings"] }
 op-alloy-rpc-types-engine.workspace = true
+celo-alloy-consensus.workspace = true
 tokio.workspace = true

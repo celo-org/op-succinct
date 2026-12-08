@@ -4,8 +4,12 @@ use alloy_celo_evm::CeloEvmFactory;
 use alloy_primitives::Sealed;
 use anyhow::{anyhow, Result};
 use async_trait::async_trait;
+use celo_derive::CgtV2RecoveryState;
 use celo_genesis::{CeloEspressoConfig, CeloRollupConfig};
-use celo_proof::{executor::CeloExecutor, CeloBootInfo, CeloOracleL2ChainProvider};
+use celo_proof::{
+    executor::CeloExecutor, CeloBootInfo, CeloDerivationPipeline, CeloOracleL2ChainProvider,
+    CeloOraclePipeline,
+};
 use kona_derive::{
     BlobProvider, ChainProvider, DataAvailabilityProvider, L2ChainProvider, Pipeline,
     SignalReceiver,
@@ -17,9 +21,7 @@ use kona_executor::TrieDBProvider;
 use kona_genesis::L1ChainConfig;
 use kona_preimage::CommsClient;
 use kona_proof::{
-    l1::{OracleL1ChainProvider, OraclePipeline},
-    l2::OracleL2ChainProvider,
-    sync::new_oracle_pipeline_cursor,
+    l1::OracleL1ChainProvider, l2::OracleL2ChainProvider, sync::new_oracle_pipeline_cursor,
     BootInfo, FlushableCache,
 };
 use spin::RwLock;
@@ -112,7 +114,7 @@ pub trait WitnessExecutor {
     type O: CommsClient + FlushableCache + Send + Sync + Debug;
     type B: BlobProvider + Send + Sync + Debug + Clone;
     type L1: ChainProvider + Send + Sync + Debug + Clone;
-    type L2: L2ChainProvider + Send + Sync + Debug + Clone;
+    type L2: L2ChainProvider + CgtV2RecoveryState + Send + Sync + Debug + Clone + 'static;
     type DA: DataAvailabilityProvider + Send + Sync + Debug + Clone;
 
     // Constructs the derivation pipeline.
@@ -126,7 +128,7 @@ pub trait WitnessExecutor {
         beacon: Self::B,
         l1_provider: Self::L1,
         l2_provider: Self::L2,
-    ) -> Result<OraclePipeline<Self::O, Self::L1, Self::L2, Self::DA>>;
+    ) -> Result<CeloOraclePipeline<Self::O, CeloDerivationPipeline<Self::DA, Self::L1, Self::L2>>>;
 
     // Sourced from https://github.com/op-rs/kona/tree/main/bin/client/src/single.rs
     // Runs the OP Succinct witness executor using the given derivation pipeline,
