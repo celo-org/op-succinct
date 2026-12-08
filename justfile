@@ -489,9 +489,6 @@ build-range-elfs:
     cd ../eigenda
     ~/.sp1/bin/cargo-prove prove build --elf-name eigenda-range-elf-embedded --docker --tag v6.10.0 --output-directory ../../../elf
 
-    cd ../altda
-    ~/.sp1/bin/cargo-prove prove build --elf-name altda-range-elf-embedded --docker --tag v6.10.0 --output-directory ../../../elf
-
 # Build ELF file for aggregation program.
 build-agg-elf:
     #!/usr/bin/env bash
