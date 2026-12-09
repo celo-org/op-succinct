@@ -104,11 +104,11 @@ kona-registry = { git = "https://github.com/ethereum-optimism/optimism", tag = "
 kona-genesis = { git = "https://github.com/ethereum-optimism/optimism", tag = "kona-client/v1.9.0", default-features = false }
 
 # celo-kona
-celo-proof = { git = "https://github.com/celo-org/celo-kona", rev = "55e510b43253238e7d59fb5770b770fede4e1ba2" }
-celo-host = { git = "https://github.com/celo-org/celo-kona", rev = "55e510b43253238e7d59fb5770b770fede4e1ba2" }
-celo-genesis = { git = "https://github.com/celo-org/celo-kona", rev = "55e510b43253238e7d59fb5770b770fede4e1ba2", default-features = false }
-celo-derive = { git = "https://github.com/celo-org/celo-kona", rev = "55e510b43253238e7d59fb5770b770fede4e1ba2", default-features = false }
-celo-registry = { git = "https://github.com/celo-org/celo-kona", rev = "55e510b43253238e7d59fb5770b770fede4e1ba2", default-features = false }
+celo-proof = { git = "https://github.com/celo-org/celo-kona", rev = "5227609f37d7009e802d24a92faee09912f62b8f" }
+celo-host = { git = "https://github.com/celo-org/celo-kona", rev = "5227609f37d7009e802d24a92faee09912f62b8f" }
+celo-genesis = { git = "https://github.com/celo-org/celo-kona", rev = "5227609f37d7009e802d24a92faee09912f62b8f", default-features = false }
+celo-derive = { git = "https://github.com/celo-org/celo-kona", rev = "5227609f37d7009e802d24a92faee09912f62b8f", default-features = false }
+celo-registry = { git = "https://github.com/celo-org/celo-kona", rev = "5227609f37d7009e802d24a92faee09912f62b8f", default-features = false }
 
 # Hokulea
 # Must match the URL and tag in celo-kona, or Cargo resolves Hokulea twice.
@@ -194,10 +194,10 @@ op-alloy-rpc-types-engine = { git = "https://github.com/ethereum-optimism/optimi
 op-alloy-network = { git = "https://github.com/ethereum-optimism/optimism", tag = "kona-client/v1.9.0", default-features = false }
 
 # Celo Alloy
-celo-alloy-consensus = { git = "https://github.com/celo-org/celo-kona", rev = "55e510b43253238e7d59fb5770b770fede4e1ba2", default-features = false }
-celo-alloy-rpc-types = { git = "https://github.com/celo-org/celo-kona", rev = "55e510b43253238e7d59fb5770b770fede4e1ba2", default-features = false }
-celo-alloy-rpc-types-engine = { git = "https://github.com/celo-org/celo-kona", rev = "55e510b43253238e7d59fb5770b770fede4e1ba2", default-features = false }
-celo-alloy-network = { git = "https://github.com/celo-org/celo-kona", rev = "55e510b43253238e7d59fb5770b770fede4e1ba2", default-features = false }
+celo-alloy-consensus = { git = "https://github.com/celo-org/celo-kona", rev = "5227609f37d7009e802d24a92faee09912f62b8f", default-features = false }
+celo-alloy-rpc-types = { git = "https://github.com/celo-org/celo-kona", rev = "5227609f37d7009e802d24a92faee09912f62b8f", default-features = false }
+celo-alloy-rpc-types-engine = { git = "https://github.com/celo-org/celo-kona", rev = "5227609f37d7009e802d24a92faee09912f62b8f", default-features = false }
+celo-alloy-network = { git = "https://github.com/celo-org/celo-kona", rev = "5227609f37d7009e802d24a92faee09912f62b8f", default-features = false }
 
 # Execution
 alloy-evm = { version = "0.39.0", default-features = false }
@@ -214,7 +214,7 @@ revm-precompile = { version = "43.0.2", default-features = false }
 op-revm = { git = "https://github.com/ethereum-optimism/optimism", tag = "kona-client/v1.9.0", default-features = false }
 
 # Celo Execution
-alloy-celo-evm = { git = "https://github.com/celo-org/celo-kona", rev = "55e510b43253238e7d59fb5770b770fede4e1ba2", default-features = false }
+alloy-celo-evm = { git = "https://github.com/celo-org/celo-kona", rev = "5227609f37d7009e802d24a92faee09912f62b8f", default-features = false }
 
 # SP1 v6.10.0 (Hypercube)
 sp1-sdk = { version = "=6.10.0", features = ["network", "blocking", "profiling"] }
