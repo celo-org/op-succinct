@@ -113,7 +113,7 @@ dependencies = [
 [[package]]
 name = "alloy-celo-evm"
 version = "1.0.0"
-source = "git+https://github.com/celo-org/celo-kona?rev=55e510b43253238e7d59fb5770b770fede4e1ba2#55e510b43253238e7d59fb5770b770fede4e1ba2"
+source = "git+https://github.com/celo-org/celo-kona?rev=5227609f37d7009e802d24a92faee09912f62b8f#5227609f37d7009e802d24a92faee09912f62b8f"
 dependencies = [
  "alloy-consensus 2.4.2",
  "alloy-eips 2.4.2",
@@ -3209,7 +3209,7 @@ dependencies = [
 [[package]]
 name = "celo-alloy-consensus"
 version = "1.0.0"
-source = "git+https://github.com/celo-org/celo-kona?rev=55e510b43253238e7d59fb5770b770fede4e1ba2#55e510b43253238e7d59fb5770b770fede4e1ba2"
+source = "git+https://github.com/celo-org/celo-kona?rev=5227609f37d7009e802d24a92faee09912f62b8f#5227609f37d7009e802d24a92faee09912f62b8f"
 dependencies = [
  "alloy-consensus 2.4.2",
  "alloy-eips 2.4.2",
@@ -3225,7 +3225,7 @@ dependencies = [
 [[package]]
 name = "celo-alloy-network"
 version = "1.0.0"
-source = "git+https://github.com/celo-org/celo-kona?rev=55e510b43253238e7d59fb5770b770fede4e1ba2#55e510b43253238e7d59fb5770b770fede4e1ba2"
+source = "git+https://github.com/celo-org/celo-kona?rev=5227609f37d7009e802d24a92faee09912f62b8f#5227609f37d7009e802d24a92faee09912f62b8f"
 dependencies = [
  "alloy-consensus 2.4.2",
  "alloy-network 2.4.2",
@@ -3240,7 +3240,7 @@ dependencies = [
 [[package]]
 name = "celo-alloy-rpc-types"
 version = "1.0.0"
-source = "git+https://github.com/celo-org/celo-kona?rev=55e510b43253238e7d59fb5770b770fede4e1ba2#55e510b43253238e7d59fb5770b770fede4e1ba2"
+source = "git+https://github.com/celo-org/celo-kona?rev=5227609f37d7009e802d24a92faee09912f62b8f#5227609f37d7009e802d24a92faee09912f62b8f"
 dependencies = [
  "alloy-consensus 2.4.2",
  "alloy-eips 2.4.2",
@@ -3262,7 +3262,7 @@ dependencies = [
 [[package]]
 name = "celo-alloy-rpc-types-engine"
 version = "1.0.0"
-source = "git+https://github.com/celo-org/celo-kona?rev=55e510b43253238e7d59fb5770b770fede4e1ba2#55e510b43253238e7d59fb5770b770fede4e1ba2"
+source = "git+https://github.com/celo-org/celo-kona?rev=5227609f37d7009e802d24a92faee09912f62b8f#5227609f37d7009e802d24a92faee09912f62b8f"
 dependencies = [
  "alloy-consensus 2.4.2",
  "alloy-eips 2.4.2",
@@ -3273,7 +3273,7 @@ dependencies = [
 [[package]]
 name = "celo-client"
 version = "1.0.0"
-source = "git+https://github.com/celo-org/celo-kona?rev=55e510b43253238e7d59fb5770b770fede4e1ba2#55e510b43253238e7d59fb5770b770fede4e1ba2"
+source = "git+https://github.com/celo-org/celo-kona?rev=5227609f37d7009e802d24a92faee09912f62b8f#5227609f37d7009e802d24a92faee09912f62b8f"
 dependencies = [
  "alloy-celo-evm",
  "alloy-consensus 2.4.2",
@@ -3300,7 +3300,7 @@ dependencies = [
 [[package]]
 name = "celo-derive"
 version = "1.0.0"
-source = "git+https://github.com/celo-org/celo-kona?rev=55e510b43253238e7d59fb5770b770fede4e1ba2#55e510b43253238e7d59fb5770b770fede4e1ba2"
+source = "git+https://github.com/celo-org/celo-kona?rev=5227609f37d7009e802d24a92faee09912f62b8f#5227609f37d7009e802d24a92faee09912f62b8f"
 dependencies = [
  "alloy-consensus 2.4.2",
  "alloy-eips 2.4.2",
@@ -3329,7 +3329,7 @@ dependencies = [
 [[package]]
 name = "celo-executor"
 version = "1.0.0"
-source = "git+https://github.com/celo-org/celo-kona?rev=55e510b43253238e7d59fb5770b770fede4e1ba2#55e510b43253238e7d59fb5770b770fede4e1ba2"
+source = "git+https://github.com/celo-org/celo-kona?rev=5227609f37d7009e802d24a92faee09912f62b8f#5227609f37d7009e802d24a92faee09912f62b8f"
 dependencies = [
  "alloy-celo-evm",
  "alloy-consensus 2.4.2",
@@ -3358,7 +3358,7 @@ dependencies = [
 [[package]]
 name = "celo-genesis"
 version = "1.0.0"
-source = "git+https://github.com/celo-org/celo-kona?rev=55e510b43253238e7d59fb5770b770fede4e1ba2#55e510b43253238e7d59fb5770b770fede4e1ba2"
+source = "git+https://github.com/celo-org/celo-kona?rev=5227609f37d7009e802d24a92faee09912f62b8f#5227609f37d7009e802d24a92faee09912f62b8f"
 dependencies = [
  "alloy-consensus 2.4.2",
  "alloy-eips 2.4.2",
@@ -3376,7 +3376,7 @@ dependencies = [
 [[package]]
 name = "celo-host"
 version = "1.0.0"
-source = "git+https://github.com/celo-org/celo-kona?rev=55e510b43253238e7d59fb5770b770fede4e1ba2#55e510b43253238e7d59fb5770b770fede4e1ba2"
+source = "git+https://github.com/celo-org/celo-kona?rev=5227609f37d7009e802d24a92faee09912f62b8f#5227609f37d7009e802d24a92faee09912f62b8f"
 dependencies = [
  "alloy-consensus 2.4.2",
  "alloy-eips 2.4.2",
@@ -3416,7 +3416,7 @@ dependencies = [
 [[package]]
 name = "celo-proof"
 version = "1.0.0"
-source = "git+https://github.com/celo-org/celo-kona?rev=55e510b43253238e7d59fb5770b770fede4e1ba2#55e510b43253238e7d59fb5770b770fede4e1ba2"
+source = "git+https://github.com/celo-org/celo-kona?rev=5227609f37d7009e802d24a92faee09912f62b8f#5227609f37d7009e802d24a92faee09912f62b8f"
 dependencies = [
  "alloy-consensus 2.4.2",
  "alloy-eips 2.4.2",
@@ -3451,7 +3451,7 @@ dependencies = [
 [[package]]
 name = "celo-protocol"
 version = "1.0.0"
-source = "git+https://github.com/celo-org/celo-kona?rev=55e510b43253238e7d59fb5770b770fede4e1ba2#55e510b43253238e7d59fb5770b770fede4e1ba2"
+source = "git+https://github.com/celo-org/celo-kona?rev=5227609f37d7009e802d24a92faee09912f62b8f#5227609f37d7009e802d24a92faee09912f62b8f"
 dependencies = [
  "alloy-consensus 2.4.2",
  "alloy-primitives",
@@ -3472,7 +3472,7 @@ dependencies = [
 [[package]]
 name = "celo-registry"
 version = "1.0.0"
-source = "git+https://github.com/celo-org/celo-kona?rev=55e510b43253238e7d59fb5770b770fede4e1ba2#55e510b43253238e7d59fb5770b770fede4e1ba2"
+source = "git+https://github.com/celo-org/celo-kona?rev=5227609f37d7009e802d24a92faee09912f62b8f#5227609f37d7009e802d24a92faee09912f62b8f"
 dependencies = [
  "alloy-chains",
  "alloy-primitives",
@@ -3486,7 +3486,7 @@ dependencies = [
 [[package]]
 name = "celo-revm"
 version = "1.0.0"
-source = "git+https://github.com/celo-org/celo-kona?rev=55e510b43253238e7d59fb5770b770fede4e1ba2#55e510b43253238e7d59fb5770b770fede4e1ba2"
+source = "git+https://github.com/celo-org/celo-kona?rev=5227609f37d7009e802d24a92faee09912f62b8f#5227609f37d7009e802d24a92faee09912f62b8f"
 dependencies = [
  "alloy-eips 2.4.2",
  "alloy-evm 0.39.0",
