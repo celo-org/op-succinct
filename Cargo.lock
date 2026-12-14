@@ -30,7 +30,7 @@ checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
 name = "aggregation"
-version = "4.9.4"
+version = "4.11.0"
 dependencies = [
  "alloy-consensus 2.4.2",
  "alloy-primitives",
@@ -4194,7 +4194,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7ab67060fc6b8ef687992d439ca0fa36e7ed17e9a0b16b25b601e8757df720de"
 dependencies = [
  "data-encoding",
- "syn 2.0.117",
+ "syn 1.0.109",
 ]
 
 [[package]]
@@ -7864,7 +7864,7 @@ dependencies = [
 
 [[package]]
 name = "op-succinct-altda-client-utils"
-version = "4.9.4"
+version = "4.11.0"
 dependencies = [
  "alloy-primitives",
  "anyhow",
@@ -7885,7 +7885,7 @@ dependencies = [
 
 [[package]]
 name = "op-succinct-altda-host-utils"
-version = "4.9.4"
+version = "4.11.0"
 dependencies = [
  "alloy-primitives",
  "anyhow",
@@ -7909,7 +7909,7 @@ dependencies = [
 
 [[package]]
 name = "op-succinct-bindings"
-version = "4.9.4"
+version = "4.11.0"
 dependencies = [
  "alloy",
  "alloy-sol-types",
@@ -7919,7 +7919,7 @@ dependencies = [
 
 [[package]]
 name = "op-succinct-build-utils"
-version = "4.9.4"
+version = "4.11.0"
 dependencies = [
  "cargo_metadata",
  "sp1-build",
@@ -7927,7 +7927,7 @@ dependencies = [
 
 [[package]]
 name = "op-succinct-client-utils"
-version = "4.9.4"
+version = "4.11.0"
 dependencies = [
  "alloy-celo-evm",
  "alloy-consensus 2.4.2",
@@ -7969,7 +7969,7 @@ dependencies = [
 
 [[package]]
 name = "op-succinct-common"
-version = "4.9.4"
+version = "4.11.0"
 
 [[package]]
 name = "op-succinct-eigenda-client-utils"
@@ -7996,7 +7996,7 @@ dependencies = [
 
 [[package]]
 name = "op-succinct-eigenda-host-utils"
-version = "4.9.4"
+version = "4.11.0"
 dependencies = [
  "alloy-eips 2.4.2",
  "alloy-primitives",
@@ -8031,11 +8031,11 @@ dependencies = [
 
 [[package]]
 name = "op-succinct-elfs"
-version = "4.9.4"
+version = "4.11.0"
 
 [[package]]
 name = "op-succinct-ethereum-client-utils"
-version = "4.9.4"
+version = "4.11.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -8054,7 +8054,7 @@ dependencies = [
 
 [[package]]
 name = "op-succinct-ethereum-host-utils"
-version = "4.9.4"
+version = "4.11.0"
 dependencies = [
  "alloy-primitives",
  "anyhow",
@@ -8073,7 +8073,7 @@ dependencies = [
 
 [[package]]
 name = "op-succinct-fp"
-version = "4.9.4"
+version = "4.11.0"
 dependencies = [
  "alloy",
  "alloy-contract",
@@ -8129,7 +8129,7 @@ dependencies = [
 
 [[package]]
 name = "op-succinct-host-utils"
-version = "4.9.4"
+version = "4.11.0"
 dependencies = [
  "alloy-consensus 2.4.2",
  "alloy-contract",
@@ -8195,7 +8195,7 @@ dependencies = [
 
 [[package]]
 name = "op-succinct-proof-utils"
-version = "4.9.4"
+version = "4.11.0"
 dependencies = [
  "alloy-primitives",
  "anyhow",
@@ -8220,7 +8220,7 @@ dependencies = [
 
 [[package]]
 name = "op-succinct-prove"
-version = "4.9.4"
+version = "4.11.0"
 dependencies = [
  "alloy-contract",
  "alloy-eips 2.4.2",
@@ -8261,7 +8261,7 @@ dependencies = [
 
 [[package]]
 name = "op-succinct-range-utils"
-version = "4.9.4"
+version = "4.11.0"
 dependencies = [
  "anyhow",
  "celo-genesis",
@@ -8276,7 +8276,7 @@ dependencies = [
 
 [[package]]
 name = "op-succinct-scripts"
-version = "4.9.4"
+version = "4.11.0"
 dependencies = [
  "alloy-eips 2.4.2",
  "alloy-network 2.4.2",
@@ -8315,7 +8315,7 @@ dependencies = [
 
 [[package]]
 name = "op-succinct-signer-utils"
-version = "4.9.4"
+version = "4.11.0"
 dependencies = [
  "alloy-consensus 2.4.2",
  "alloy-eips 2.4.2",
@@ -8337,7 +8337,7 @@ dependencies = [
 
 [[package]]
 name = "op-succinct-validity"
-version = "4.9.4"
+version = "4.11.0"
 dependencies = [
  "alloy-eips 2.4.2",
  "alloy-primitives",
@@ -9798,7 +9798,7 @@ dependencies = [
 
 [[package]]
 name = "range"
-version = "4.9.4"
+version = "4.11.0"
 dependencies = [
  "kona-proof",
  "op-succinct-client-utils",
@@ -9811,7 +9811,7 @@ dependencies = [
 
 [[package]]
 name = "range-altda"
-version = "4.9.4"
+version = "4.11.0"
 dependencies = [
  "kona-proof",
  "op-succinct-altda-client-utils",
@@ -16042,18 +16042,18 @@ checksum = "b8848ee67ecc8aedbaf3e4122217aff892639231befc6a1b58d29fff4c2cabaa"
 
 [[package]]
 name = "zstd"
-version = "0.13.3"
+version = "0.13.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e91ee311a569c327171651566e07972200e76fcfe2242a4fa446149a3881c08a"
+checksum = "50adf04cf3ec914b0b9905c9dde90c80fe74bfd701e331fc80a39c512c525278"
 dependencies = [
  "zstd-safe",
 ]
 
 [[package]]
 name = "zstd-safe"
-version = "7.2.4"
+version = "7.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8f49c4d5f0abb602a93fb8736af2a4f4dd9512e36f7f570d66e65ff867ed3b9d"
+checksum = "498d94ad68720c89b4fbe41b9090850651e68cb2dd9210ce7ffbff3a94653819"
 dependencies = [
  "zstd-sys",
 ]
