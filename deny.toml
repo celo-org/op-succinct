@@ -14,7 +14,6 @@ ignore = [
   { id = "RUSTSEC-2026-0349", reason = "rustls 0.21, through aws-sdk-s3's default rustls feature in sp1-cluster-artifact. sp1-cluster must drop that feature first." },
   { id = "RUSTSEC-2026-0382", reason = "rustls-webpki 0.101, through aws-sdk-s3's default rustls feature in sp1-cluster-artifact. sp1-cluster must drop that feature first." },
   { id = "RUSTSEC-2026-0387", reason = "crypto-bigint 0.4/0.5, through RustCrypto, AWS signing and SP1. The fix requires >=0.7.6 and upstream migrations. Host signing timing exposure remains." },
-  { id = "RUSTSEC-2026-0441", reason = "pin-utils, through hyper 1.8 and the AWS SDK's aws-smithy-http 0.62/0.63 and aws-smithy-runtime 1.11. hyper 1.9 and the latest aws-smithy releases drop it; remove once the AWS SDK crates in sp1-cluster, sp1-sdk and alloy-signer-aws move up." },
   { id = "RUSTSEC-2026-0542", reason = "Unmaintained advisory for humantime, used for duration parsing in host-utils directly and through humantime-serde. Remove once host-utils replaces both dependencies." },
   { id = "RUSTSEC-2026-0543", reason = "chrono is unmaintained with no patched version. It is used by validity, SP1, SQLx, gcloud-sdk and opentelemetry-stdout. Remove once these dependency paths migrate off chrono." },
   { id = "RUSTSEC-2026-0620", allow = ["sp1-curves@6.10.0"], reason = "SP1 6.10.0 requires dalek 4.x. The workspace selects the serial backend in .cargo/config.toml. Remove when SP1 supports dalek >=5.1.0." },
