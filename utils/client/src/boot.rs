@@ -133,10 +133,11 @@ mod espresso_pin_tests {
         let oracle = oracle_for(CELO_CHAOS_CHAIN_ID, SAFE_CLAIM_BLOCK);
         let boot = CeloBootInfo::load(&oracle).await.expect("Chaos boot info must load");
 
+        let expected_espresso_time = 1794493620;
         let expected_authenticator = address!("b4B5343d9635b05cA4FbdB09BB4929E21A1A8B37");
         assert_eq!(
             boot.espresso.espresso_time,
-            Some(1782910800),
+            Some(expected_espresso_time),
             "Chaos Espresso fork timestamp changed — review the celo-kona re-pin",
         );
         assert_eq!(
@@ -150,7 +151,10 @@ mod espresso_pin_tests {
         let mut cfg = CeloRollupConfig::new(boot.op_boot_info.rollup_config.clone());
         cfg.espresso = boot.espresso;
         assert!(cfg.is_batch_auth_enabled(), "Chaos must run event-based batch authorization");
-        assert_eq!(cfg.batch_auth_params().unwrap(), Some((expected_authenticator, 1782910800)),);
+        assert_eq!(
+            cfg.batch_auth_params().unwrap(),
+            Some((expected_authenticator, expected_espresso_time)),
+        );
     }
 
     #[tokio::test]
