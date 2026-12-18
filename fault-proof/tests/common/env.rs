@@ -116,8 +116,6 @@ pub async fn compute_vkeys() -> anyhow::Result<(B256, B256)> {
 
 /// The test configuration, used for integration tests.
 pub fn test_config(
-    starting_l2_block_number: u64,
-    starting_root: String,
     aggregation_vkey: B256,
     range_vkey_commitment: B256,
     rollup_config_hash: B256,
@@ -125,30 +123,21 @@ pub fn test_config(
     FaultDisputeGameConfig {
         activate_contracts: false,
         aggregation_vkey: aggregation_vkey.to_string(),
-        anchor_state_registry_address: Address::ZERO.to_string(),
-        celo_superchain_config_address: Address::ZERO.to_string(),
+        // The fixture deploys its own DGF, ASR and mock verifier.
+        asr_address: Address::ZERO.to_string(),
         challenger_addresses: vec![CHALLENGER_ADDRESS.to_string()],
         challenger_bond_wei: CHALLENGER_BOND.to::<u64>(),
-        dispute_game_finality_delay_seconds: DISPUTE_GAME_FINALITY_DELAY_SECONDS,
-        // Integration tests deploy their own contracts, so these are not needed.
-        existing_anchor_state_registry: Address::ZERO.to_string(),
-        existing_dispute_game_factory_proxy: Address::ZERO.to_string(),
+        configure_contracts: true,
+        dgf_address: Address::ZERO.to_string(),
         fallback_timeout_fp_secs: FALLBACK_TIMEOUT.to::<u64>(),
         game_type: TEST_GAME_TYPE,
         initial_bond_wei: INIT_BOND.to::<u64>(),
-        configure_contracts: true,
-        dispute_game_factory_address: Address::ZERO.to_string(),
         max_challenge_duration: MAX_CHALLENGE_DURATION,
         max_prove_duration: MAX_PROVE_DURATION,
-        optimism_portal2_address: Address::ZERO.to_string(),
         permissionless_mode: false,
         proposer_addresses: vec![PROPOSER_ADDRESS.to_string()],
         range_vkey_commitment: range_vkey_commitment.to_string(),
         rollup_config_hash: rollup_config_hash.to_string(),
-        starting_l2_block_number,
-        starting_root,
-        system_config_address: Address::ZERO.to_string(),
-        use_sp1_mock_verifier: true,
         verifier_address: Address::ZERO.to_string(),
     }
 }
@@ -175,13 +164,7 @@ impl TestEnvironment {
         let anvil = setup_anvil_chain().await?;
 
         // Put the test config into ../contracts/opsuccinctfdgconfig.json
-        let test_config: FaultDisputeGameConfig = test_config(
-            anvil.starting_l2_block_number,
-            anvil.starting_root.clone(),
-            aggregation_vkey,
-            range_vkey_commitment,
-            rollup_config_hash,
-        );
+        let test_config = test_config(aggregation_vkey, range_vkey_commitment, rollup_config_hash);
         let json = serde_json::to_string_pretty(&test_config)?;
         std::fs::write(OP_SUCCINCT_FAULT_DISPUTE_GAME_CONFIG_PATH.clone(), json)?;
 
@@ -194,7 +177,13 @@ impl TestEnvironment {
 
         // Deploy contracts
         info!("=== Deploying Contracts ===");
-        let deployed = deploy_test_contracts(&anvil.endpoint, private_keys.deployer).await?;
+        let deployed = deploy_test_contracts(
+            &anvil.endpoint,
+            private_keys.deployer,
+            anvil.starting_l2_block_number,
+            &anvil.starting_root,
+        )
+        .await?;
 
         Ok(Self { game_type, private_keys, rpc_config, fetcher, anvil, deployed })
     }
@@ -244,13 +233,7 @@ impl TestEnvironment {
         };
 
         // Create config with offset starting block
-        let test_config = test_config(
-            custom_starting_block,
-            starting_root,
-            aggregation_vkey,
-            range_vkey_commitment,
-            rollup_config_hash,
-        );
+        let test_config = test_config(aggregation_vkey, range_vkey_commitment, rollup_config_hash);
         let json = serde_json::to_string_pretty(&test_config)?;
         std::fs::write(OP_SUCCINCT_FAULT_DISPUTE_GAME_CONFIG_PATH.clone(), json)?;
 
@@ -262,7 +245,13 @@ impl TestEnvironment {
 
         // Deploy contracts with the offset starting block
         info!("=== Deploying Contracts with starting block offset: {} ===", offset);
-        let deployed = deploy_test_contracts(&anvil.endpoint, private_keys.deployer).await?;
+        let deployed = deploy_test_contracts(
+            &anvil.endpoint,
+            private_keys.deployer,
+            custom_starting_block,
+            &starting_root,
+        )
+        .await?;
 
         Ok(Self { game_type, private_keys, rpc_config, fetcher, anvil, deployed })
     }
@@ -681,10 +670,18 @@ impl TestEnvironment {
             self.fetcher.rollup_config.as_ref().context("rollup_config required")?,
         );
 
+        // Same parameters as the deployed game, new vkeys, registered separately.
+        let mut config = test_config(aggregation_vkey, range_vkey_commitment, rollup_config_hash);
+        config.dgf_address = self.deployed.factory.to_string();
+        config.asr_address = self.deployed.anchor_state_registry.to_string();
+        config.verifier_address = verifier_address.to_string();
+        config.configure_contracts = false;
+        let config_file = tempfile::Builder::new().suffix(".json").tempfile()?;
+        std::fs::write(config_file.path(), serde_json::to_string_pretty(&config)?)?;
+
         let contracts_dir =
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().join("contracts");
 
-        // Build environment variables for the forge script
         let output = Command::new("forge")
             .arg("script")
             .arg("script/fp/UpgradeOPSuccinctFDG.s.sol")
@@ -694,18 +691,8 @@ impl TestEnvironment {
             .arg("--private-key")
             .arg(self.private_keys.deployer)
             .arg("--json")
-            .env("FACTORY_ADDRESS", self.deployed.factory.to_string())
-            .env("GAME_TYPE", TEST_GAME_TYPE.to_string())
-            .env("SET_IMPL", "false")
-            .env("VERIFIER_ADDRESS", verifier_address.to_string())
-            .env("ANCHOR_STATE_REGISTRY", self.deployed.anchor_state_registry.to_string())
+            .env("CONFIG_PATH", config_file.path())
             .env("ACCESS_MANAGER", self.deployed.access_manager.to_string())
-            .env("AGGREGATION_VKEY", aggregation_vkey.to_string())
-            .env("RANGE_VKEY_COMMITMENT", range_vkey_commitment.to_string())
-            .env("ROLLUP_CONFIG_HASH", rollup_config_hash.to_string())
-            .env("MAX_CHALLENGE_DURATION", MAX_CHALLENGE_DURATION.to_string())
-            .env("MAX_PROVE_DURATION", MAX_PROVE_DURATION.to_string())
-            .env("CHALLENGER_BOND_WEI", CHALLENGER_BOND.to_string())
             .current_dir(&contracts_dir)
             .output()
             .context("Failed to execute forge script")?;

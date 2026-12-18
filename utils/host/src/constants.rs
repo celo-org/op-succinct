@@ -17,11 +17,8 @@ lazy_static! {
             })
     };
     pub static ref OP_SUCCINCT_FAULT_DISPUTE_GAME_CONFIG_PATH: PathBuf = {
-        std::env::var("OP_SUCCINCT_FAULT_DISPUTE_GAME_CONFIG_PATH")
-            .ok()
-            .map(PathBuf::from)
-            .unwrap_or_else(|| {
-                get_workspace_root().join("contracts").join("opsuccinctfdgconfig.json")
-            })
+        std::env::var("CONFIG_PATH").ok().map(PathBuf::from).unwrap_or_else(|| {
+            get_workspace_root().join("contracts").join("opsuccinctfdgconfig.json")
+        })
     };
 }
