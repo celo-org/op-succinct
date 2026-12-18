@@ -86,13 +86,6 @@ contract Utils is Test, JSONDecoder {
         return abi.decode(data, (L2OOConfig));
     }
 
-    function readFDGJson(string memory filepath) public view returns (FDGConfig memory) {
-        string memory path = resolvePath(filepath);
-        string memory json = vm.readFile(path);
-        bytes memory data = vm.parseJson(json);
-        return abi.decode(data, (FDGConfig));
-    }
-
     // Resolve filepath: if absolute (starts with /), use as-is; otherwise prepend project root.
     function resolvePath(string memory filepath) internal view returns (string memory) {
         bytes memory b = bytes(filepath);

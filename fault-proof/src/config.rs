@@ -413,40 +413,27 @@ impl OPStackGameValidatorConfig {
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
-/// The config for deploying the OPSuccinctFaultDisputeGame.
-/// Note: The fields should be in alphabetical order for Solidity to parse it correctly.
+/// Config for deploying an OPSuccinctFaultDisputeGame implementation against existing OP Stack
+/// contracts. Written by `just fetch-fdg-config`, decoded into `FDGConfig` in
+/// `contracts/script/fp/shared/OPSuccinctFDGScript.sol`: the fields must match that struct one to
+/// one.
 pub struct FaultDisputeGameConfig {
     pub activate_contracts: bool,
     pub aggregation_vkey: String,
-    pub anchor_state_registry_address: String,
-    pub celo_superchain_config_address: String,
+    pub asr_address: String,
     pub challenger_addresses: Vec<String>,
     pub challenger_bond_wei: u64,
     pub configure_contracts: bool,
-    pub dispute_game_factory_address: String,
-    pub dispute_game_finality_delay_seconds: u64,
-    /// Optional existing AnchorStateRegistry address. If provided (non-zero), the deployment
-    /// script will use this existing ASR instead of deploying a new one. Useful when integrating
-    /// with an existing OptimismPortal2 deployment that already references a specific ASR.
-    pub existing_anchor_state_registry: String,
-    /// Optional existing DisputeGameFactory address. If provided (non-zero), the deployment
-    /// script will register game type 42 in this existing factory instead of creating a new one.
-    /// Useful when integrating with an existing OptimismPortal2 that already uses a specific DGF.
-    pub existing_dispute_game_factory_proxy: String,
+    pub dgf_address: String,
     pub fallback_timeout_fp_secs: u64,
     pub game_type: u32,
     pub initial_bond_wei: u64,
     pub max_challenge_duration: u64,
     pub max_prove_duration: u64,
-    pub optimism_portal2_address: String,
     pub permissionless_mode: bool,
     pub proposer_addresses: Vec<String>,
     pub range_vkey_commitment: String,
     pub rollup_config_hash: String,
-    pub starting_l2_block_number: u64,
-    pub starting_root: String,
-    pub system_config_address: String,
-    pub use_sp1_mock_verifier: bool,
     pub verifier_address: String,
 }
 

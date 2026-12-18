@@ -62,3 +62,7 @@ tests/out/
 
 # Generated audit forkdiffs
 audits/audit-forkdiff.html
+
+# Agent files
+.omo
+.omc

@@ -5,9 +5,12 @@ use alloy_sol_types::SolConstructor;
 use alloy_transport_http::reqwest::Url;
 use anyhow::{anyhow, Context, Result};
 use op_succinct_bindings::mock_permissioned_dispute_game::MockPermissionedDisputeGame;
+use op_succinct_host_utils::OP_SUCCINCT_FAULT_DISPUTE_GAME_CONFIG_PATH;
 use op_succinct_signer_utils::SignerLock;
 use serde::{Deserialize, Serialize};
 use tracing::info;
+
+use crate::common::constants::DISPUTE_GAME_FINALITY_DELAY_SECONDS;
 
 /// Container for deployed contracts
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -81,8 +84,13 @@ fn parse_forge_output(output: &str) -> Result<DeployedContracts> {
     })
 }
 
-/// Deploy all contracts required for E2E testing
-pub async fn deploy_test_contracts(rpc_url: &str, private_key: &str) -> Result<DeployedContracts> {
+/// Deploy all contracts required for E2E testing, anchoring the fresh ASR at the given L2 block.
+pub async fn deploy_test_contracts(
+    rpc_url: &str,
+    private_key: &str,
+    starting_l2_block_number: u64,
+    starting_root: &str,
+) -> Result<DeployedContracts> {
     info!("Deploying test contracts using forge script");
 
     // Run the forge script to deploy contracts
@@ -91,13 +99,17 @@ pub async fn deploy_test_contracts(rpc_url: &str, private_key: &str) -> Result<D
 
     let output = std::process::Command::new("forge")
         .arg("script")
-        .arg("script/fp/DeployOPSuccinctFDG.s.sol")
+        .arg("test/helpers/DeployOPSuccinctFDG.s.sol")
         .arg("--broadcast")
         .arg("--rpc-url")
         .arg(rpc_url)
         .arg("--private-key")
         .arg(private_key)
         .arg("--json")
+        .env("CONFIG_PATH", std::path::absolute(&*OP_SUCCINCT_FAULT_DISPUTE_GAME_CONFIG_PATH)?)
+        .env("STARTING_L2_BLOCK_NUMBER", starting_l2_block_number.to_string())
+        .env("STARTING_ROOT", starting_root)
+        .env("DISPUTE_GAME_FINALITY_DELAY_SECONDS", DISPUTE_GAME_FINALITY_DELAY_SECONDS.to_string())
         .env("RUST_LOG", "off")
         .current_dir(&contracts_dir)
         .output()

@@ -54,117 +54,59 @@ upgrade-l2oo l1_rpc admin_pk etherscan_api_key="":
 
   cd contracts && forge script script/validity/OPSuccinctUpgrader.s.sol:OPSuccinctUpgrader  --rpc-url $L1_RPC --private-key $ADMIN_PK $VERIFY --broadcast --slow
 
-# Fetch config for deployment
-fetch-fdg-config env_file=".env" *features='':
+# Fault dispute game (FDG) deployment:
+#   .env.{network} -> fetch-fdg-config -> contracts/opsuccinctfdgconfig.{network}.json
+#   -> upgrade-game-impl (deploys the impl, registers it when configureContracts)
+#   -> configure-game-impl-safe (registers it through the Safe owning the DGF)
+# Set GLAMSTERDAM=true for L1s with Glamsterdam gas pricing.
+
+# Write contracts/<config_file>: vkeys and rollup config hash for the chain, the rest from <env_file>
+fetch-fdg-config env_file config_file *features='':
     #!/usr/bin/env bash
     set -euo pipefail
+    [[ "{{config_file}}" == *.json ]] || { echo "Error: config_file must be a .json file, got {{config_file}}"; exit 1; }
+    CONFIG_PATH="{{justfile_directory()}}/contracts/{{config_file}}" RUST_LOG=info \
+        cargo run --bin fetch-fault-dispute-game-config --release {{ if features == "" { "" } else { "--features " + features } }} \
+        -- --env-file {{env_file}}
 
-    echo "Fetching Fault Dispute Game configuration..."
-    if [ -z "{{features}}" ]; then
-        RUST_LOG=info cargo run --bin fetch-fault-dispute-game-config --release -- --env-file {{env_file}}
-    else
-        echo "Fetching fault dispute game config with features: {{features}}"
-        RUST_LOG=info cargo run --bin fetch-fault-dispute-game-config --release --features {{features}} -- --env-file {{env_file}}
-    fi
-
-# Deploy OPSuccinct FDG contracts
-deploy-fdg-contracts env_file=".env" *features='':
+# Deploy a game impl from contracts/<config_file>, plus an AccessManager unless ACCESS_MANAGER=0x... is set
+upgrade-game-impl env_file config_file:
     #!/usr/bin/env bash
     set -euo pipefail
-
-    # First fetch FDG config using the env file
-    just fetch-fdg-config {{env_file}} {{features}}
-
-    # Run deployment of contracts
-    just _deploy-fdg-contracts {{env_file}}
-
-# Deploy contracts without fetching config
-_deploy-fdg-contracts env_file=".env" custom_config_file="":
-    #!/usr/bin/env bash
-    set -euo pipefail
-
-    # Load environment variables from project root
-    source {{env_file}}
-    
-    # Load environment variables from contracts directory if it exists
-    if [ -f "contracts/.env" ]; then
-        source contracts/.env
-    fi
-    
-    # Check if required environment variables are set
-    if [ -z "${RPC_URL:-}" ] && [ -z "${L1_RPC:-}" ]; then
-        echo "Error: Neither RPC_URL nor L1_RPC environment variable is set"
-        exit 1
-    fi
-    
-    if [ -z "${PRIVATE_KEY:-}" ]; then
-        echo "Error: PRIVATE_KEY environment variable is not set"
-        exit 1
-    fi
-    
-    # Use RPC_URL if set, otherwise fall back to L1_RPC
-    RPC_URL_TO_USE="${RPC_URL:-$L1_RPC}"
-    echo "Using RPC URL: $RPC_URL_TO_USE"
+    set -a; source {{env_file}}; set +a
+    : "${L1_RPC:?L1_RPC not set}" "${PRIVATE_KEY:?PRIVATE_KEY not set}"
 
     # Glamsterdam repriced state creation, so forge's local gas simulation underestimates CREATE gas.
     # Probe: deploying 256 bytes of code costs ~105k gas before Glamsterdam, ~420k after.
-    PROBE_GAS=$(cast estimate --rpc-url "$RPC_URL_TO_USE" --create 0x6101006000f3)
+    PROBE_GAS=$(cast estimate --rpc-url "$L1_RPC" --create 0x6101006000f3)
     NETWORK_GLAMSTERDAM=$([ "$PROBE_GAS" -gt 200000 ] && echo true || echo false)
     if [ "${GLAMSTERDAM:-false}" != "$NETWORK_GLAMSTERDAM" ]; then
         echo "Error: GLAMSTERDAM=${GLAMSTERDAM:-false}, but network gas pricing (probe: $PROBE_GAS gas) says GLAMSTERDAM=$NETWORK_GLAMSTERDAM"
         exit 1
     fi
-    GAS_FLAGS=""
-    if [ "$NETWORK_GLAMSTERDAM" = true ]; then
-        # Estimate gas via the node; 110 keeps the ~14.6M game create under the 2^24 per-tx cap (EIP-7825).
-        GAS_FLAGS="--skip-simulation --gas-estimate-multiplier 110"
-        echo "Glamsterdam gas pricing: $GAS_FLAGS"
-    fi
+    # Estimate gas via the node; 110 keeps the ~14.6M game create under the 2^24 per-tx cap (EIP-7825).
+    GAS_FLAGS=$([ "$NETWORK_GLAMSTERDAM" = true ] && echo "--skip-simulation --gas-estimate-multiplier 110" || true)
+    VERIFY=$([ -n "${ETHERSCAN_API_KEY:-}" ] && echo "--verify --verifier etherscan --etherscan-api-key $ETHERSCAN_API_KEY --retries 10 --delay 5" || true)
 
-    echo "Deploying FDG contracts..."
-    
-    # Change to contracts directory
     cd contracts
+    CONFIG_PATH="{{config_file}}" forge script script/fp/UpgradeOPSuccinctFDG.s.sol \
+        --broadcast --slow --rpc-url "$L1_RPC" --private-key "$PRIVATE_KEY" $GAS_FLAGS $VERIFY
 
-    # Use custom config file
-    CUSTOM_CONFIG="{{custom_config_file}}"
-    if [ -n "$CUSTOM_CONFIG" ]; then
-      echo "Using custom config file: $CUSTOM_CONFIG..."
-      cp $CUSTOM_CONFIG opsuccinctfdgconfig.json
-    fi
-
-    # Install dependencies only if not already present
-    # (avoids git lock conflicts in parallel test runs)
-    if [ ! -d "lib/forge-std" ]; then
-        echo "Installing forge dependencies..."
-        forge install
-    else
-        echo "Forge dependencies already installed, skipping..."
-    fi
-
-    # Build contracts
-    echo "Building contracts..."
-    forge build
-    
-    # Setup verification flags
-    VERIFY=""
-    if [ -n "${ETHERSCAN_API_KEY:-}" ]; then
-        VERIFY="--verify --verifier etherscan --etherscan-api-key $ETHERSCAN_API_KEY --retries 10 --delay 5"
-        echo "Verification enabled with Etherscan"
-    fi
-    
-    # Run deployment script
-    echo "Running deployment script..."
-    forge script script/fp/DeployOPSuccinctFDG.s.sol \
-        --broadcast \
-        --no-storage-caching \
-        --slow \
-        --rpc-url "$RPC_URL_TO_USE" \
-        --private-key "$PRIVATE_KEY" \
-        $GAS_FLAGS \
-        $VERIFY
-    
-    echo "FDG contract deployment complete!"
+# mode=exec signs as the sender (enough for a threshold-1 Safe); pass other owners' signatures as SIG=0x...
+# Register <game_impl> through the Safe owning the DGF: mode=hash prints the Safe tx hash, mode=exec sends it
+configure-game-impl-safe env_file config_file game_impl mode="hash":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    set -a; source {{env_file}}; set +a
+    : "${L1_RPC:?L1_RPC not set}"
+    cd contracts
+    export CONFIG_PATH="{{config_file}}" GAME_IMPL="{{game_impl}}"
+    case "{{mode}}" in
+        hash) forge script script/fp/ConfigureDeploymentSafe.s.sol --sig "getTransactionHash()" --rpc-url "$L1_RPC" ;;
+        exec) forge script script/fp/ConfigureDeploymentSafe.s.sol --sig "execTransaction()" --rpc-url "$L1_RPC" \
+                  --private-key "${PRIVATE_KEY:?PRIVATE_KEY not set}" --broadcast ;;
+        *) echo "Error: mode must be hash or exec, got {{mode}}"; exit 1 ;;
+    esac
 
 # Deploy mock verifier
 deploy-mock-verifier env_file=".env":
@@ -195,38 +137,6 @@ deploy-mock-verifier env_file=".env":
     --private-key $PRIVATE_KEY \
     --broadcast \
     $VERIFY
-
-# Upgrade the game implementation contract (for hardfork/upgrade)
-# This script deploys a new OPSuccinctFaultDisputeGame implementation and sets it in the factory.
-# Required env vars: FACTORY_ADDRESS, GAME_TYPE, VERIFIER_ADDRESS, ANCHOR_STATE_REGISTRY, ACCESS_MANAGER,
-#                    AGGREGATION_VKEY, RANGE_VKEY_COMMITMENT, ROLLUP_CONFIG_HASH,
-#                    MAX_CHALLENGE_DURATION, MAX_PROVE_DURATION, CHALLENGER_BOND_WEI
-upgrade-game-impl env_file=".env":
-    #!/usr/bin/env bash
-    set -aeo pipefail
-
-    source {{env_file}}
-
-    if [ -z "$L1_RPC" ]; then
-        echo "L1_RPC not set in {{env_file}}"
-        exit 1
-    fi
-
-    if [ -z "$PRIVATE_KEY" ]; then
-        echo "PRIVATE_KEY not set in {{env_file}}"
-        exit 1
-    fi
-
-    cd contracts
-
-    echo "Upgrading game implementation..."
-    forge script script/fp/UpgradeOPSuccinctFDG.s.sol \
-        --rpc-url "$L1_RPC" \
-        --private-key "$PRIVATE_KEY" \
-        --broadcast \
-        --slow
-
-    echo "Game implementation upgrade complete!"
 
 # Deploy the OPSuccinct L2 Output Oracle
 deploy-oracle env_file=".env" *features='':
@@ -347,37 +257,6 @@ deploy-dispute-game-factory env_file=".env":
         --private-key $PRIVATE_KEY \
         --broadcast \
         $VERIFY
-
-# Upgrade the OPSuccinct Fault Dispute Game implementation.
-upgrade-fault-dispute-game env_file="fault-proof/.env.upgrade":
-    #!/usr/bin/env bash
-    set -aeuo pipefail
-
-    # Load environment variables
-    source {{env_file}}
-
-    # cd into contracts directory.
-    cd contracts
-
-    # Install dependencies.
-    forge install
-
-    # Run the forge upgrade script.
-    if [ "${DRY_RUN}" = "false" ]; then
-        if [ -z "${PRIVATE_KEY:-}" ]; then
-            echo "Error: PRIVATE_KEY environment variable is required when DRY_RUN=false"
-            exit 1
-        fi
-
-        forge script script/fp/UpgradeOPSuccinctFDG.s.sol:UpgradeOPSuccinctFDG \
-            --rpc-url $L1_RPC \
-            --private-key $PRIVATE_KEY \
-            --etherscan-api-key $ETHERSCAN_API_KEY \
-            --broadcast
-    else
-        forge script script/fp/UpgradeOPSuccinctFDG.s.sol:UpgradeOPSuccinctFDG \
-            --sig "getUpgradeCalldata()"
-    fi
 
 # Add a new OpSuccinctConfig to the L2 Output Oracle
 add-config config_name env_file=".env" *features='':

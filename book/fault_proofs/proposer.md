@@ -334,9 +334,10 @@ To perform a hardfork with zero downtime:
 
 1. **Deploy new game implementation**
    ```bash
-   just upgrade-game-impl
+   just fetch-fdg-config .env opsuccinctfdgconfig.json
+   just upgrade-game-impl .env opsuccinctfdgconfig.json
    ```
-   This updates the factory to use the new implementation with updated vkeys.
+   This deploys a new implementation with the updated vkeys from the fetched config. With `configureContracts` set, it also updates the factory to use it; otherwise register it through the factory owner's Safe with `just configure-game-impl-safe`.
 
 2. **Start new proposer**
 
