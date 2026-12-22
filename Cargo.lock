@@ -113,7 +113,7 @@ dependencies = [
 [[package]]
 name = "alloy-celo-evm"
 version = "1.0.0"
-source = "git+https://github.com/celo-org/celo-kona?rev=a7af348273be528f1bafa1446321c06ca957d1ea#a7af348273be528f1bafa1446321c06ca957d1ea"
+source = "git+https://github.com/celo-org/celo-kona?rev=6b392d82afd495808e4afd3c2d728db4dcc622b2#6b392d82afd495808e4afd3c2d728db4dcc622b2"
 dependencies = [
  "alloy-consensus 2.4.2",
  "alloy-eips 2.4.2",
@@ -416,7 +416,7 @@ checksum = "c1ceeea6dcbbcd4e546b27700763a6f6c3b3fee30054209884f521078b6fda4f"
 dependencies = [
  "alloy-consensus 2.4.2",
  "alloy-eips 2.4.2",
- "alloy-hardforks 0.4.11",
+ "alloy-hardforks 0.4.13",
  "alloy-primitives",
  "alloy-rpc-types-engine",
  "alloy-rpc-types-eth 2.4.2",
@@ -436,7 +436,7 @@ checksum = "7b6bd5f7e5ce9858bac99275e3f548c3b63bb3e5806da0142dc0b2f518d3ec4a"
 dependencies = [
  "alloy-consensus 2.4.2",
  "alloy-eips 2.4.2",
- "alloy-hardforks 0.4.11",
+ "alloy-hardforks 0.4.13",
  "alloy-primitives",
  "alloy-rpc-types-engine",
  "alloy-rpc-types-eth 2.4.2",
@@ -478,9 +478,9 @@ dependencies = [
 
 [[package]]
 name = "alloy-hardforks"
-version = "0.4.11"
+version = "0.4.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7f03efb8382bf3b19f0bd0b3cdfaa59cb13e57a3a6650f75fae47645873723d5"
+checksum = "b718f59574845f33aaf1d18e68d596c0c8959f2ec537ec6b0df7961e9eb68d9d"
 dependencies = [
  "alloy-chains",
  "alloy-eip2124",
@@ -655,7 +655,7 @@ version = "0.5.0"
 source = "git+https://github.com/celo-org/optimism?rev=f0f12aa5c8e92bddb125f623c517dfffd7bdf725#f0f12aa5c8e92bddb125f623c517dfffd7bdf725"
 dependencies = [
  "alloy-chains",
- "alloy-hardforks 0.4.11",
+ "alloy-hardforks 0.4.13",
  "alloy-primitives",
  "auto_impl",
  "serde",
@@ -3065,7 +3065,7 @@ dependencies = [
 [[package]]
 name = "canoe-bindings"
 version = "0.1.0"
-source = "git+https://github.com/Layr-Labs/hokulea?tag=hokulea-client%2Fv1.5.0#0f4821ebe61f7e62b314d2dfbae5664481d48b81"
+source = "git+https://github.com/celo-org/hokulea?rev=7e0728b0f8ed27002ed250a9788b5d355fdfb843#7e0728b0f8ed27002ed250a9788b5d355fdfb843"
 dependencies = [
  "alloy-sol-types",
  "serde",
@@ -3074,7 +3074,7 @@ dependencies = [
 [[package]]
 name = "canoe-provider"
 version = "0.1.0"
-source = "git+https://github.com/Layr-Labs/hokulea?tag=hokulea-client%2Fv1.5.0#0f4821ebe61f7e62b314d2dfbae5664481d48b81"
+source = "git+https://github.com/celo-org/hokulea?rev=7e0728b0f8ed27002ed250a9788b5d355fdfb843#7e0728b0f8ed27002ed250a9788b5d355fdfb843"
 dependencies = [
  "alloy-primitives",
  "alloy-sol-types",
@@ -3089,7 +3089,7 @@ dependencies = [
 [[package]]
 name = "canoe-sp1-cc-host"
 version = "0.1.0"
-source = "git+https://github.com/Layr-Labs/hokulea?tag=hokulea-client%2Fv1.5.0#0f4821ebe61f7e62b314d2dfbae5664481d48b81"
+source = "git+https://github.com/celo-org/hokulea?rev=7e0728b0f8ed27002ed250a9788b5d355fdfb843#7e0728b0f8ed27002ed250a9788b5d355fdfb843"
 dependencies = [
  "alloy-genesis",
  "alloy-primitives",
@@ -3114,7 +3114,7 @@ dependencies = [
 [[package]]
 name = "canoe-sp1-cc-verifier"
 version = "0.1.0"
-source = "git+https://github.com/Layr-Labs/hokulea?tag=hokulea-client%2Fv1.5.0#0f4821ebe61f7e62b314d2dfbae5664481d48b81"
+source = "git+https://github.com/celo-org/hokulea?rev=7e0728b0f8ed27002ed250a9788b5d355fdfb843#7e0728b0f8ed27002ed250a9788b5d355fdfb843"
 dependencies = [
  "alloy-primitives",
  "alloy-sol-types",
@@ -3132,9 +3132,10 @@ dependencies = [
 [[package]]
 name = "canoe-verifier"
 version = "0.1.0"
-source = "git+https://github.com/Layr-Labs/hokulea?tag=hokulea-client%2Fv1.5.0#0f4821ebe61f7e62b314d2dfbae5664481d48b81"
+source = "git+https://github.com/celo-org/hokulea?rev=7e0728b0f8ed27002ed250a9788b5d355fdfb843#7e0728b0f8ed27002ed250a9788b5d355fdfb843"
 dependencies = [
  "alloy-genesis",
+ "alloy-hardforks 0.4.13",
  "alloy-primitives",
  "eigenda-cert",
  "reth-chainspec",
@@ -3148,7 +3149,7 @@ dependencies = [
 [[package]]
 name = "canoe-verifier-address-fetcher"
 version = "0.1.0"
-source = "git+https://github.com/Layr-Labs/hokulea?tag=hokulea-client%2Fv1.5.0#0f4821ebe61f7e62b314d2dfbae5664481d48b81"
+source = "git+https://github.com/celo-org/hokulea?rev=7e0728b0f8ed27002ed250a9788b5d355fdfb843#7e0728b0f8ed27002ed250a9788b5d355fdfb843"
 dependencies = [
  "alloy-primitives",
  "eigenda-cert",
@@ -3193,7 +3194,7 @@ dependencies = [
 [[package]]
 name = "celo-alloy-consensus"
 version = "1.0.0"
-source = "git+https://github.com/celo-org/celo-kona?rev=a7af348273be528f1bafa1446321c06ca957d1ea#a7af348273be528f1bafa1446321c06ca957d1ea"
+source = "git+https://github.com/celo-org/celo-kona?rev=6b392d82afd495808e4afd3c2d728db4dcc622b2#6b392d82afd495808e4afd3c2d728db4dcc622b2"
 dependencies = [
  "alloy-consensus 2.4.2",
  "alloy-eips 2.4.2",
@@ -3209,7 +3210,7 @@ dependencies = [
 [[package]]
 name = "celo-alloy-network"
 version = "1.0.0"
-source = "git+https://github.com/celo-org/celo-kona?rev=a7af348273be528f1bafa1446321c06ca957d1ea#a7af348273be528f1bafa1446321c06ca957d1ea"
+source = "git+https://github.com/celo-org/celo-kona?rev=6b392d82afd495808e4afd3c2d728db4dcc622b2#6b392d82afd495808e4afd3c2d728db4dcc622b2"
 dependencies = [
  "alloy-consensus 2.4.2",
  "alloy-network 2.4.2",
@@ -3224,7 +3225,7 @@ dependencies = [
 [[package]]
 name = "celo-alloy-rpc-types"
 version = "1.0.0"
-source = "git+https://github.com/celo-org/celo-kona?rev=a7af348273be528f1bafa1446321c06ca957d1ea#a7af348273be528f1bafa1446321c06ca957d1ea"
+source = "git+https://github.com/celo-org/celo-kona?rev=6b392d82afd495808e4afd3c2d728db4dcc622b2#6b392d82afd495808e4afd3c2d728db4dcc622b2"
 dependencies = [
  "alloy-consensus 2.4.2",
  "alloy-eips 2.4.2",
@@ -3246,7 +3247,7 @@ dependencies = [
 [[package]]
 name = "celo-alloy-rpc-types-engine"
 version = "1.0.0"
-source = "git+https://github.com/celo-org/celo-kona?rev=a7af348273be528f1bafa1446321c06ca957d1ea#a7af348273be528f1bafa1446321c06ca957d1ea"
+source = "git+https://github.com/celo-org/celo-kona?rev=6b392d82afd495808e4afd3c2d728db4dcc622b2#6b392d82afd495808e4afd3c2d728db4dcc622b2"
 dependencies = [
  "alloy-consensus 2.4.2",
  "alloy-eips 2.4.2",
@@ -3257,7 +3258,7 @@ dependencies = [
 [[package]]
 name = "celo-client"
 version = "1.0.0"
-source = "git+https://github.com/celo-org/celo-kona?rev=a7af348273be528f1bafa1446321c06ca957d1ea#a7af348273be528f1bafa1446321c06ca957d1ea"
+source = "git+https://github.com/celo-org/celo-kona?rev=6b392d82afd495808e4afd3c2d728db4dcc622b2#6b392d82afd495808e4afd3c2d728db4dcc622b2"
 dependencies = [
  "alloy-celo-evm",
  "alloy-consensus 2.4.2",
@@ -3284,7 +3285,7 @@ dependencies = [
 [[package]]
 name = "celo-derive"
 version = "1.0.0"
-source = "git+https://github.com/celo-org/celo-kona?rev=a7af348273be528f1bafa1446321c06ca957d1ea#a7af348273be528f1bafa1446321c06ca957d1ea"
+source = "git+https://github.com/celo-org/celo-kona?rev=6b392d82afd495808e4afd3c2d728db4dcc622b2#6b392d82afd495808e4afd3c2d728db4dcc622b2"
 dependencies = [
  "alloy-consensus 2.4.2",
  "alloy-eips 2.4.2",
@@ -3313,7 +3314,7 @@ dependencies = [
 [[package]]
 name = "celo-executor"
 version = "1.0.0"
-source = "git+https://github.com/celo-org/celo-kona?rev=a7af348273be528f1bafa1446321c06ca957d1ea#a7af348273be528f1bafa1446321c06ca957d1ea"
+source = "git+https://github.com/celo-org/celo-kona?rev=6b392d82afd495808e4afd3c2d728db4dcc622b2#6b392d82afd495808e4afd3c2d728db4dcc622b2"
 dependencies = [
  "alloy-celo-evm",
  "alloy-consensus 2.4.2",
@@ -3342,11 +3343,11 @@ dependencies = [
 [[package]]
 name = "celo-genesis"
 version = "1.0.0"
-source = "git+https://github.com/celo-org/celo-kona?rev=a7af348273be528f1bafa1446321c06ca957d1ea#a7af348273be528f1bafa1446321c06ca957d1ea"
+source = "git+https://github.com/celo-org/celo-kona?rev=6b392d82afd495808e4afd3c2d728db4dcc622b2#6b392d82afd495808e4afd3c2d728db4dcc622b2"
 dependencies = [
  "alloy-consensus 2.4.2",
  "alloy-eips 2.4.2",
- "alloy-hardforks 0.4.11",
+ "alloy-hardforks 0.4.13",
  "alloy-op-hardforks",
  "alloy-primitives",
  "alloy-sol-types",
@@ -3360,7 +3361,7 @@ dependencies = [
 [[package]]
 name = "celo-host"
 version = "1.0.0"
-source = "git+https://github.com/celo-org/celo-kona?rev=a7af348273be528f1bafa1446321c06ca957d1ea#a7af348273be528f1bafa1446321c06ca957d1ea"
+source = "git+https://github.com/celo-org/celo-kona?rev=6b392d82afd495808e4afd3c2d728db4dcc622b2#6b392d82afd495808e4afd3c2d728db4dcc622b2"
 dependencies = [
  "alloy-consensus 2.4.2",
  "alloy-eips 2.4.2",
@@ -3400,7 +3401,7 @@ dependencies = [
 [[package]]
 name = "celo-proof"
 version = "1.0.0"
-source = "git+https://github.com/celo-org/celo-kona?rev=a7af348273be528f1bafa1446321c06ca957d1ea#a7af348273be528f1bafa1446321c06ca957d1ea"
+source = "git+https://github.com/celo-org/celo-kona?rev=6b392d82afd495808e4afd3c2d728db4dcc622b2#6b392d82afd495808e4afd3c2d728db4dcc622b2"
 dependencies = [
  "alloy-consensus 2.4.2",
  "alloy-eips 2.4.2",
@@ -3435,7 +3436,7 @@ dependencies = [
 [[package]]
 name = "celo-protocol"
 version = "1.0.0"
-source = "git+https://github.com/celo-org/celo-kona?rev=a7af348273be528f1bafa1446321c06ca957d1ea#a7af348273be528f1bafa1446321c06ca957d1ea"
+source = "git+https://github.com/celo-org/celo-kona?rev=6b392d82afd495808e4afd3c2d728db4dcc622b2#6b392d82afd495808e4afd3c2d728db4dcc622b2"
 dependencies = [
  "alloy-consensus 2.4.2",
  "alloy-primitives",
@@ -3456,7 +3457,7 @@ dependencies = [
 [[package]]
 name = "celo-registry"
 version = "1.0.0"
-source = "git+https://github.com/celo-org/celo-kona?rev=a7af348273be528f1bafa1446321c06ca957d1ea#a7af348273be528f1bafa1446321c06ca957d1ea"
+source = "git+https://github.com/celo-org/celo-kona?rev=6b392d82afd495808e4afd3c2d728db4dcc622b2#6b392d82afd495808e4afd3c2d728db4dcc622b2"
 dependencies = [
  "alloy-chains",
  "alloy-primitives",
@@ -3470,7 +3471,7 @@ dependencies = [
 [[package]]
 name = "celo-revm"
 version = "1.0.0"
-source = "git+https://github.com/celo-org/celo-kona?rev=a7af348273be528f1bafa1446321c06ca957d1ea#a7af348273be528f1bafa1446321c06ca957d1ea"
+source = "git+https://github.com/celo-org/celo-kona?rev=6b392d82afd495808e4afd3c2d728db4dcc622b2#6b392d82afd495808e4afd3c2d728db4dcc622b2"
 dependencies = [
  "alloy-eips 2.4.2",
  "alloy-evm 0.39.0",
@@ -4568,7 +4569,7 @@ dependencies = [
 [[package]]
 name = "eigenda-cert"
 version = "0.1.0"
-source = "git+https://github.com/Layr-Labs/hokulea?tag=hokulea-client%2Fv1.5.0#0f4821ebe61f7e62b314d2dfbae5664481d48b81"
+source = "git+https://github.com/celo-org/hokulea?rev=7e0728b0f8ed27002ed250a9788b5d355fdfb843#7e0728b0f8ed27002ed250a9788b5d355fdfb843"
 dependencies = [
  "alloy-primitives",
  "alloy-rlp",
@@ -5584,7 +5585,7 @@ dependencies = [
 [[package]]
 name = "hokulea-client"
 version = "0.1.0"
-source = "git+https://github.com/Layr-Labs/hokulea?tag=hokulea-client%2Fv1.5.0#0f4821ebe61f7e62b314d2dfbae5664481d48b81"
+source = "git+https://github.com/celo-org/hokulea?rev=7e0728b0f8ed27002ed250a9788b5d355fdfb843#7e0728b0f8ed27002ed250a9788b5d355fdfb843"
 dependencies = [
  "alloy-consensus 2.4.2",
  "alloy-evm 0.39.0",
@@ -5606,7 +5607,7 @@ dependencies = [
 [[package]]
 name = "hokulea-client-bin"
 version = "0.1.0"
-source = "git+https://github.com/Layr-Labs/hokulea?tag=hokulea-client%2Fv1.5.0#0f4821ebe61f7e62b314d2dfbae5664481d48b81"
+source = "git+https://github.com/celo-org/hokulea?rev=7e0728b0f8ed27002ed250a9788b5d355fdfb843#7e0728b0f8ed27002ed250a9788b5d355fdfb843"
 dependencies = [
  "alloy-evm 0.39.0",
  "alloy-op-evm",
@@ -5627,7 +5628,7 @@ dependencies = [
 [[package]]
 name = "hokulea-compute-proof"
 version = "0.1.0"
-source = "git+https://github.com/Layr-Labs/hokulea?tag=hokulea-client%2Fv1.5.0#0f4821ebe61f7e62b314d2dfbae5664481d48b81"
+source = "git+https://github.com/celo-org/hokulea?rev=7e0728b0f8ed27002ed250a9788b5d355fdfb843#7e0728b0f8ed27002ed250a9788b5d355fdfb843"
 dependencies = [
  "alloy-primitives",
  "ark-bn254 0.5.0",
@@ -5642,7 +5643,7 @@ dependencies = [
 [[package]]
 name = "hokulea-eigenda"
 version = "0.1.0"
-source = "git+https://github.com/Layr-Labs/hokulea?tag=hokulea-client%2Fv1.5.0#0f4821ebe61f7e62b314d2dfbae5664481d48b81"
+source = "git+https://github.com/celo-org/hokulea?rev=7e0728b0f8ed27002ed250a9788b5d355fdfb843#7e0728b0f8ed27002ed250a9788b5d355fdfb843"
 dependencies = [
  "alloy-primitives",
  "async-trait",
@@ -5658,7 +5659,7 @@ dependencies = [
 [[package]]
 name = "hokulea-host-bin"
 version = "0.1.0"
-source = "git+https://github.com/Layr-Labs/hokulea?tag=hokulea-client%2Fv1.5.0#0f4821ebe61f7e62b314d2dfbae5664481d48b81"
+source = "git+https://github.com/celo-org/hokulea?rev=7e0728b0f8ed27002ed250a9788b5d355fdfb843#7e0728b0f8ed27002ed250a9788b5d355fdfb843"
 dependencies = [
  "alloy-op-evm",
  "alloy-primitives",
@@ -5686,7 +5687,7 @@ dependencies = [
 [[package]]
 name = "hokulea-proof"
 version = "0.1.0"
-source = "git+https://github.com/Layr-Labs/hokulea?tag=hokulea-client%2Fv1.5.0#0f4821ebe61f7e62b314d2dfbae5664481d48b81"
+source = "git+https://github.com/celo-org/hokulea?rev=7e0728b0f8ed27002ed250a9788b5d355fdfb843#7e0728b0f8ed27002ed250a9788b5d355fdfb843"
 dependencies = [
  "alloy-primitives",
  "ark-bn254 0.5.0",
@@ -5709,7 +5710,7 @@ dependencies = [
 [[package]]
 name = "hokulea-sp1-bn-verifier"
 version = "0.1.0"
-source = "git+https://github.com/Layr-Labs/hokulea?tag=hokulea-client%2Fv1.5.0#0f4821ebe61f7e62b314d2dfbae5664481d48b81"
+source = "git+https://github.com/celo-org/hokulea?rev=7e0728b0f8ed27002ed250a9788b5d355fdfb843#7e0728b0f8ed27002ed250a9788b5d355fdfb843"
 dependencies = [
  "alloy-primitives",
  "eigenda-cert",
@@ -5722,7 +5723,7 @@ dependencies = [
 [[package]]
 name = "hokulea-witgen"
 version = "0.1.0"
-source = "git+https://github.com/Layr-Labs/hokulea?tag=hokulea-client%2Fv1.5.0#0f4821ebe61f7e62b314d2dfbae5664481d48b81"
+source = "git+https://github.com/celo-org/hokulea?rev=7e0728b0f8ed27002ed250a9788b5d355fdfb843#7e0728b0f8ed27002ed250a9788b5d355fdfb843"
 dependencies = [
  "alloy-consensus 2.4.2",
  "alloy-primitives",
@@ -5742,7 +5743,7 @@ dependencies = [
 [[package]]
 name = "hokulea-zkvm-verification"
 version = "0.1.0"
-source = "git+https://github.com/Layr-Labs/hokulea?tag=hokulea-client%2Fv1.5.0#0f4821ebe61f7e62b314d2dfbae5664481d48b81"
+source = "git+https://github.com/celo-org/hokulea?rev=7e0728b0f8ed27002ed250a9788b5d355fdfb843#7e0728b0f8ed27002ed250a9788b5d355fdfb843"
 dependencies = [
  "canoe-verifier",
  "canoe-verifier-address-fetcher",
@@ -6596,7 +6597,7 @@ dependencies = [
  "alloy-consensus 2.4.2",
  "alloy-eips 2.4.2",
  "alloy-genesis",
- "alloy-hardforks 0.4.11",
+ "alloy-hardforks 0.4.13",
  "alloy-op-hardforks",
  "alloy-primitives",
  "alloy-sol-types",
@@ -6800,7 +6801,7 @@ dependencies = [
  "alloc-no-stdlib",
  "alloy-consensus 2.4.2",
  "alloy-eips 2.4.2",
- "alloy-hardforks 0.4.11",
+ "alloy-hardforks 0.4.13",
  "alloy-op-hardforks",
  "alloy-primitives",
  "alloy-rlp",
@@ -6885,7 +6886,7 @@ dependencies = [
  "alloy-chains",
  "alloy-eips 2.4.2",
  "alloy-genesis",
- "alloy-hardforks 0.4.11",
+ "alloy-hardforks 0.4.13",
  "alloy-op-hardforks",
  "alloy-primitives",
  "kona-genesis",
@@ -10338,7 +10339,7 @@ version = "2.2.0"
 source = "git+https://github.com/paradigmxyz/reth?tag=v2.2.0#88505c7fcbfdebfd3b56d88c86b62e950043c6c4"
 dependencies = [
  "alloy-eip2124",
- "alloy-hardforks 0.4.11",
+ "alloy-hardforks 0.4.13",
  "alloy-primitives",
  "auto_impl",
  "once_cell",

@@ -104,24 +104,24 @@ kona-registry = { git = "https://github.com/ethereum-optimism/optimism", tag = "
 kona-genesis = { git = "https://github.com/ethereum-optimism/optimism", tag = "kona-client/v1.9.0", default-features = false }
 
 # celo-kona
-celo-proof = { git = "https://github.com/celo-org/celo-kona", rev = "a7af348273be528f1bafa1446321c06ca957d1ea" }
-celo-host = { git = "https://github.com/celo-org/celo-kona", rev = "a7af348273be528f1bafa1446321c06ca957d1ea" }
-celo-genesis = { git = "https://github.com/celo-org/celo-kona", rev = "a7af348273be528f1bafa1446321c06ca957d1ea", default-features = false }
-celo-derive = { git = "https://github.com/celo-org/celo-kona", rev = "a7af348273be528f1bafa1446321c06ca957d1ea", default-features = false }
-celo-registry = { git = "https://github.com/celo-org/celo-kona", rev = "a7af348273be528f1bafa1446321c06ca957d1ea", default-features = false }
+celo-proof = { git = "https://github.com/celo-org/celo-kona", rev = "6b392d82afd495808e4afd3c2d728db4dcc622b2" }
+celo-host = { git = "https://github.com/celo-org/celo-kona", rev = "6b392d82afd495808e4afd3c2d728db4dcc622b2" }
+celo-genesis = { git = "https://github.com/celo-org/celo-kona", rev = "6b392d82afd495808e4afd3c2d728db4dcc622b2", default-features = false }
+celo-derive = { git = "https://github.com/celo-org/celo-kona", rev = "6b392d82afd495808e4afd3c2d728db4dcc622b2", default-features = false }
+celo-registry = { git = "https://github.com/celo-org/celo-kona", rev = "6b392d82afd495808e4afd3c2d728db4dcc622b2", default-features = false }
 
 # Hokulea
-# Must match the URL and tag in celo-kona, or Cargo resolves Hokulea twice.
-hokulea-compute-proof = { git = "https://github.com/Layr-Labs/hokulea", tag = "hokulea-client/v1.5.0" }
-hokulea-eigenda = { git = "https://github.com/Layr-Labs/hokulea", tag = "hokulea-client/v1.5.0" }
-hokulea-host-bin = { git = "https://github.com/Layr-Labs/hokulea", tag = "hokulea-client/v1.5.0" }
-hokulea-proof = { git = "https://github.com/Layr-Labs/hokulea", tag = "hokulea-client/v1.5.0", features = ["sp1-bn"] }
-hokulea-witgen = { git = "https://github.com/Layr-Labs/hokulea", tag = "hokulea-client/v1.5.0" }
-hokulea-zkvm-verification = { git = "https://github.com/Layr-Labs/hokulea", tag = "hokulea-client/v1.5.0" }
-canoe-sp1-cc-host = { git = "https://github.com/Layr-Labs/hokulea", tag = "hokulea-client/v1.5.0" }
-canoe-sp1-cc-verifier = { git = "https://github.com/Layr-Labs/hokulea", tag = "hokulea-client/v1.5.0" }
-canoe-verifier-address-fetcher = { git = "https://github.com/Layr-Labs/hokulea", tag = "hokulea-client/v1.5.0" }
-eigenda-cert = { git = "https://github.com/Layr-Labs/hokulea", tag = "hokulea-client/v1.5.0" }
+# Must match the URL and rev in celo-kona, or Cargo resolves Hokulea twice.
+hokulea-compute-proof = { git = "https://github.com/celo-org/hokulea", rev = "7e0728b0f8ed27002ed250a9788b5d355fdfb843" }
+hokulea-eigenda = { git = "https://github.com/celo-org/hokulea", rev = "7e0728b0f8ed27002ed250a9788b5d355fdfb843" }
+hokulea-host-bin = { git = "https://github.com/celo-org/hokulea", rev = "7e0728b0f8ed27002ed250a9788b5d355fdfb843" }
+hokulea-proof = { git = "https://github.com/celo-org/hokulea", rev = "7e0728b0f8ed27002ed250a9788b5d355fdfb843", features = ["sp1-bn"] }
+hokulea-witgen = { git = "https://github.com/celo-org/hokulea", rev = "7e0728b0f8ed27002ed250a9788b5d355fdfb843" }
+hokulea-zkvm-verification = { git = "https://github.com/celo-org/hokulea", rev = "7e0728b0f8ed27002ed250a9788b5d355fdfb843" }
+canoe-sp1-cc-host = { git = "https://github.com/celo-org/hokulea", rev = "7e0728b0f8ed27002ed250a9788b5d355fdfb843" }
+canoe-sp1-cc-verifier = { git = "https://github.com/celo-org/hokulea", rev = "7e0728b0f8ed27002ed250a9788b5d355fdfb843" }
+canoe-verifier-address-fetcher = { git = "https://github.com/celo-org/hokulea", rev = "7e0728b0f8ed27002ed250a9788b5d355fdfb843" }
+eigenda-cert = { git = "https://github.com/celo-org/hokulea", rev = "7e0728b0f8ed27002ed250a9788b5d355fdfb843" }
 
 # op-succinct
 op-succinct-prove = { path = "scripts/prove" }
@@ -194,10 +194,10 @@ op-alloy-rpc-types-engine = { git = "https://github.com/ethereum-optimism/optimi
 op-alloy-network = { git = "https://github.com/ethereum-optimism/optimism", tag = "kona-client/v1.9.0", default-features = false }
 
 # Celo Alloy
-celo-alloy-consensus = { git = "https://github.com/celo-org/celo-kona", rev = "a7af348273be528f1bafa1446321c06ca957d1ea", default-features = false }
-celo-alloy-rpc-types = { git = "https://github.com/celo-org/celo-kona", rev = "a7af348273be528f1bafa1446321c06ca957d1ea", default-features = false }
-celo-alloy-rpc-types-engine = { git = "https://github.com/celo-org/celo-kona", rev = "a7af348273be528f1bafa1446321c06ca957d1ea", default-features = false }
-celo-alloy-network = { git = "https://github.com/celo-org/celo-kona", rev = "a7af348273be528f1bafa1446321c06ca957d1ea", default-features = false }
+celo-alloy-consensus = { git = "https://github.com/celo-org/celo-kona", rev = "6b392d82afd495808e4afd3c2d728db4dcc622b2", default-features = false }
+celo-alloy-rpc-types = { git = "https://github.com/celo-org/celo-kona", rev = "6b392d82afd495808e4afd3c2d728db4dcc622b2", default-features = false }
+celo-alloy-rpc-types-engine = { git = "https://github.com/celo-org/celo-kona", rev = "6b392d82afd495808e4afd3c2d728db4dcc622b2", default-features = false }
+celo-alloy-network = { git = "https://github.com/celo-org/celo-kona", rev = "6b392d82afd495808e4afd3c2d728db4dcc622b2", default-features = false }
 
 # Execution
 alloy-evm = { version = "0.39.0", default-features = false }
@@ -214,7 +214,7 @@ revm-precompile = { version = "43.0.2", default-features = false }
 op-revm = { git = "https://github.com/ethereum-optimism/optimism", tag = "kona-client/v1.9.0", default-features = false }
 
 # Celo Execution
-alloy-celo-evm = { git = "https://github.com/celo-org/celo-kona", rev = "a7af348273be528f1bafa1446321c06ca957d1ea", default-features = false }
+alloy-celo-evm = { git = "https://github.com/celo-org/celo-kona", rev = "6b392d82afd495808e4afd3c2d728db4dcc622b2", default-features = false }
 
 # SP1 v6.10.0 (Hypercube)
 sp1-sdk = { version = "=6.10.0", features = ["network", "blocking", "profiling"] }
