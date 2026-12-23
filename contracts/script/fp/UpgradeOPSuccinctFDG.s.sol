@@ -1,87 +1,39 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.15;
 
-// Libraries
-import {Script} from "forge-std/Script.sol";
 import {console} from "forge-std/console.sol";
-import {GameType, Duration} from "src/dispute/lib/Types.sol";
-
-// Interfaces
-import {IDisputeGame} from "interfaces/dispute/IDisputeGame.sol";
+import {GameType} from "src/dispute/lib/Types.sol";
 import {IDisputeGameFactory} from "interfaces/dispute/IDisputeGameFactory.sol";
-import {ISP1Verifier} from "@sp1-contracts/src/ISP1Verifier.sol";
-import {IAnchorStateRegistry} from "interfaces/dispute/IAnchorStateRegistry.sol";
+import {AccessManager} from "src/fp/AccessManager.sol";
+import {OPSuccinctFaultDisputeGame} from "src/fp/OPSuccinctFaultDisputeGame.sol";
+import {OPSuccinctFDGScript} from "./shared/OPSuccinctFDGScript.sol";
 
-// Contracts
-import {OPSuccinctFaultDisputeGame} from "../../src/fp/OPSuccinctFaultDisputeGame.sol";
-import {DisputeGameFactory} from "src/dispute/DisputeGameFactory.sol";
-import {AccessManager} from "../../src/fp/AccessManager.sol";
-
-contract UpgradeOPSuccinctFDG is Script {
+/// @notice Deploys an OPSuccinctFaultDisputeGame implementation for existing OP Stack contracts (DGF, ASR and
+///         verifier from the config). Register it with `ConfigureDeploymentSafe.s.sol`.
+///         AccessManager: a new one with `DEPLOY_ACCESS_MANAGER=true`, else `ACCESS_MANAGER` if set, else the one of
+///         the registered implementation.
+contract UpgradeOPSuccinctFDG is OPSuccinctFDGScript {
     function run() public returns (address gameImpl) {
+        FDGConfig memory c = readConfig();
+
         vm.startBroadcast();
-
-        // Get the factory.
-        address factoryAddress = vm.envAddress("FACTORY_ADDRESS");
-        DisputeGameFactory factory = DisputeGameFactory(factoryAddress);
-
-        // Get the game type.
-        GameType gameType = GameType.wrap(uint32(vm.envUint("GAME_TYPE")));
-
-        // Deploy new implementation.
-        OPSuccinctFaultDisputeGame newImpl = new OPSuccinctFaultDisputeGame(
-            Duration.wrap(uint64(vm.envUint("MAX_CHALLENGE_DURATION"))),
-            Duration.wrap(uint64(vm.envUint("MAX_PROVE_DURATION"))),
-            IDisputeGameFactory(factoryAddress),
-            ISP1Verifier(vm.envAddress("VERIFIER_ADDRESS")),
-            vm.envBytes32("ROLLUP_CONFIG_HASH"),
-            vm.envBytes32("AGGREGATION_VKEY"),
-            vm.envBytes32("RANGE_VKEY_COMMITMENT"),
-            vm.envOr("CHALLENGER_BOND_WEI", uint256(0.001 ether)),
-            IAnchorStateRegistry(vm.envAddress("ANCHOR_STATE_REGISTRY")),
-            AccessManager(vm.envAddress("ACCESS_MANAGER"))
-        );
-        console.log("New OPSuccinctFaultDisputeGame implementation deployed at: ", address(newImpl));
-
-        // Optionally set the new implementation.
-        if (vm.envOr("SET_IMPL", false)) {
-            factory.setImplementation(gameType, IDisputeGame(address(newImpl)));
-            console.log("New implementation set in factory: ", address(factory.gameImpls(gameType)));
-        }
-
+        address accessManager =
+            vm.envOr("DEPLOY_ACCESS_MANAGER", false) ? address(deployAccessManager(c)) : existingAccessManager(c);
+        gameImpl = address(deployGameImplementation(c, accessManager));
         vm.stopBroadcast();
-
-        return address(newImpl);
     }
 
-    function getUpgradeCalldata() public returns (bytes memory) {
-        // Get the factory address.
-        address factoryAddress = vm.envAddress("FACTORY_ADDRESS");
-        GameType gameType = GameType.wrap(uint32(vm.envUint("GAME_TYPE")));
-
-        // Create the new implementation instance (without deploying).
-        OPSuccinctFaultDisputeGame newImpl = new OPSuccinctFaultDisputeGame(
-            Duration.wrap(uint64(vm.envUint("MAX_CHALLENGE_DURATION"))),
-            Duration.wrap(uint64(vm.envUint("MAX_PROVE_DURATION"))),
-            IDisputeGameFactory(factoryAddress),
-            ISP1Verifier(vm.envAddress("VERIFIER_ADDRESS")),
-            vm.envBytes32("ROLLUP_CONFIG_HASH"),
-            vm.envBytes32("AGGREGATION_VKEY"),
-            vm.envBytes32("RANGE_VKEY_COMMITMENT"),
-            vm.envOr("CHALLENGER_BOND_WEI", uint256(0.001 ether)),
-            IAnchorStateRegistry(vm.envAddress("ANCHOR_STATE_REGISTRY")),
-            AccessManager(vm.envAddress("ACCESS_MANAGER"))
+    function existingAccessManager(FDGConfig memory c) internal view returns (address accessManager) {
+        accessManager = vm.envOr("ACCESS_MANAGER", address(0));
+        if (accessManager == address(0)) {
+            address registered = address(IDisputeGameFactory(c.dgfAddress).gameImpls(GameType.wrap(c.gameType)));
+            require(registered != address(0), "no registered game: set ACCESS_MANAGER or DEPLOY_ACCESS_MANAGER=true");
+            accessManager = address(OPSuccinctFaultDisputeGame(registered).accessManager());
+        }
+        require(
+            address(AccessManager(accessManager).DISPUTE_GAME_FACTORY()) == c.dgfAddress,
+            "ACCESS_MANAGER belongs to another DGF"
         );
-
-        // Generate the calldata for setImplementation (using explicit signature for overloaded function).
-        bytes memory calldata_ =
-            abi.encodeWithSignature("setImplementation(uint32,address)", GameType.unwrap(gameType), address(newImpl));
-
-        string memory calldataString = string.concat("Upgrade Calldata: ", vm.toString(calldata_));
-        console.log(calldataString);
-        console.log("Factory address:", factoryAddress);
-        console.log("New implementation address:", address(newImpl));
-
-        return calldata_;
+        console.log("Using existing AccessManager:", accessManager);
     }
 }

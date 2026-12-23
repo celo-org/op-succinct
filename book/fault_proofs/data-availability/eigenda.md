@@ -46,14 +46,17 @@ cargo run --bin config --release --features eigenda -- --env-file fault-proof/.e
 
 The command prints the `Range Verification Key Hash`, `Aggregation Verification Key Hash`, and `Rollup Config Hash`. Confirm these values before updating on-chain storage in `OPSuccinctFaultDisputeGame`.
 
-When using the `just` helper below, include the `eigenda` argument to ensure the `fetch-fault-dispute-game-config` binary runs with the correct feature set. This binary outputs an updated config file (`opsuccinctfdgconfig.json`) to the `contracts` directory, which is used by the Solidity deployer script.
+When using the `just` helper below, include the `eigenda` argument to ensure the `fetch-fault-dispute-game-config` binary runs with the correct feature set. This binary writes the config file to the `contracts` directory, which is used by the Solidity deployer script.
 If you run `fetch-fault-dispute-game-config` manually, append `--features eigenda`; otherwise the script emits the default Ethereum DA values and your games will revert with `ProofInvalid()` when submitting proofs.
 
 ## Deploying `OPSuccinctFaultDisputeGame` with EigenDA features
 
 ```bash
-just deploy-fdg-contracts .env eigenda
+just fetch-fdg-config .env opsuccinctfdgconfig.json eigenda
+just upgrade-game-impl .env opsuccinctfdgconfig.json
 ```
+
+See the [deployment guide](../deploy.md) for the environment variables, the `AccessManager` and registration.
 
 ## Run Services with EigenDA
 

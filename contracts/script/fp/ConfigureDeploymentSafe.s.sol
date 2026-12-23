@@ -1,149 +1,61 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.15;
 
-// Libraries
-import {Script} from "forge-std/Script.sol";
 import {console} from "forge-std/console.sol";
-import {console2} from "forge-std/console2.sol";
 import {GameType} from "src/dispute/lib/Types.sol";
-
-// Interfaces
-import {IDisputeGame} from "interfaces/dispute/IDisputeGame.sol";
-import {IAnchorStateRegistry} from "interfaces/dispute/IAnchorStateRegistry.sol";
 import {IMulticall3} from "forge-std/interfaces/IMulticall3.sol";
-
-// Contracts
-import {DisputeGameFactory} from "src/dispute/DisputeGameFactory.sol";
+import {IDisputeGameFactory} from "interfaces/dispute/IDisputeGameFactory.sol";
 import {GnosisSafe} from "@safe-contracts/GnosisSafe.sol";
-
-// Utils
-import {Utils} from "../../test/helpers/Utils.sol";
 import {Enum} from "@safe-contracts/common/Enum.sol";
+import {OPSuccinctFDGScript} from "./shared/OPSuccinctFDGScript.sol";
 
-/// @notice Configures deployment of OpSuccinct FDG using Safe
-contract ConfigureDeploymentSafe is Script, Utils {
-    error MissingSignatures();
-
-    struct EnvConfig {
-        uint32 gameType;
-        uint256 initialBondWei;
-        address factoryProxy;
-        address gameImplementation;
-        address optimismPortal2;
-        address safe;
-        address sender;
-        bytes signatures;
-    }
-
-    function readEnv() internal view returns (EnvConfig memory) {
-        return EnvConfig(
-            uint32(vm.envOr("GAME_TYPE", uint256(42))),
-            vm.envOr("INITIAL_BOND", uint256(0)), // allow to skip setting bond in case of upgrade only
-            vm.envAddress("FACTORY"),
-            vm.envAddress("GAME_IMPL"),
-            vm.envOr("PORTAL", address(0)), // skip portal configuration if env not present
-            vm.envAddress("SAFE"),
-            vm.envAddress("SENDER"),
-            vm.envOr("SIG", bytes(hex"00"))
+/// @notice Registers a deployed game implementation through the Safe owning the DGF, as one Multicall3
+///         delegatecall: `setImplementation`, plus `setInitBond` to `initialBondWei` with `SET_INITIAL_BOND=true`.
+///         Env: `GAME_IMPL` (required), `SAFE` (default: DGF owner), `SIG` (default: the broadcaster's pre-validated
+///         signature, enough when it owns a threshold-1 Safe).
+contract ConfigureDeploymentSafe is OPSuccinctFDGScript {
+    function getTransactionHash() public returns (bytes32 txHash) {
+        (GnosisSafe safe, bytes memory data) = safeTx();
+        txHash = safe.getTransactionHash(
+            MULTICALL3_ADDRESS, 0, data, Enum.Operation.DelegateCall, 0, 0, 0, address(0), address(0), safe.nonce()
         );
-    }
-
-    function buildSafeTx(EnvConfig memory config) internal pure returns (bytes memory) {
-        GameType gameType = GameType.wrap(config.gameType);
-
-        // Determine number of operations
-        uint8 opNumber;
-        if (config.optimismPortal2 == address(0) && config.initialBondWei == 0) {
-            opNumber = 1;
-        } else if (config.optimismPortal2 == address(0) || config.initialBondWei == 0) {
-            opNumber = 2;
-        } else {
-            opNumber = 3;
-        }
-
-        // Build IMulticall3 calldata
-        IMulticall3.Call3[] memory calls = new IMulticall3.Call3[](opNumber);
-        uint8 _op = 0;
-        calls[_op] = IMulticall3.Call3(
-            config.factoryProxy,
-            false,
-            abi.encodeWithSignature(
-                "setImplementation(uint32,address)", gameType, IDisputeGame(config.gameImplementation)
-            )
-        );
-        if (config.initialBondWei != 0) {
-            _op++;
-            calls[_op] = IMulticall3.Call3(
-                config.factoryProxy,
-                false,
-                abi.encodeWithSelector(DisputeGameFactory.setInitBond.selector, gameType, config.initialBondWei)
-            );
-        }
-        if (config.optimismPortal2 != address(0)) {
-            _op++;
-            calls[_op] = IMulticall3.Call3(
-                config.optimismPortal2,
-                false,
-                abi.encodeWithSelector(IAnchorStateRegistry.setRespectedGameType.selector, gameType)
-            );
-        }
-
-        return abi.encodeWithSelector(IMulticall3.aggregate3.selector, calls);
-    }
-
-    function getTransactionHash() public view returns (bytes32) {
-        EnvConfig memory config = readEnv();
-
-        // Build tx
-        bytes memory calls = buildSafeTx(config);
-        console.log("Transaction calldata for Safe: ");
-        console.logBytes(calls);
-
-        // Build tx hash
-        GnosisSafe safe = GnosisSafe(payable(config.safe));
-        bytes32 txHash = safe.getTransactionHash(
-            MULTICALL3_ADDRESS,
-            0, // value
-            calls,
-            Enum.Operation(1), // delegate call
-            0, // safeTxGas
-            0, // baseGas
-            0, // gasPrice
-            address(0), // gasToken
-            config.sender, // refundReceiver
-            safe.nonce()
-        );
-        console.log("Transaction hash for Safe: ");
+        console.log("Safe tx calldata:");
+        console.logBytes(data);
+        console.log("Safe tx hash:");
         console.logBytes32(txHash);
-
-        return txHash;
     }
 
     function execTransaction() public {
-        EnvConfig memory config = readEnv();
-        if (config.signatures.length == 0) {
-            revert MissingSignatures();
-        }
+        (GnosisSafe safe, bytes memory data) = safeTx();
+        // Pre-validated signature (r = owner, s = 0, v = 1): valid when the executor is that owner.
+        bytes memory sig = vm.envOr("SIG", abi.encodePacked(uint256(uint160(msg.sender)), uint256(0), uint8(1)));
 
-        // Build tx
-        bytes memory calls = buildSafeTx(config);
-
-        // Exec tx
-        GnosisSafe safe = GnosisSafe(payable(config.safe));
-        vm.startBroadcast();
+        vm.broadcast();
         safe.execTransaction(
-            MULTICALL3_ADDRESS,
-            0, // value
-            calls,
-            Enum.Operation(1), // delegate call
-            0, // safeTxGas
-            0, // baseGas
-            0, // gasPrice
-            address(0), // gasToken
-            payable(config.sender), // refundReceiver
-            config.signatures
+            MULTICALL3_ADDRESS, 0, data, Enum.Operation.DelegateCall, 0, 0, 0, address(0), payable(address(0)), sig
         );
-        vm.stopBroadcast();
-        console.log("Transaction executed with Safe");
+        console.log("Safe tx executed");
+    }
+
+    function safeTx() internal returns (GnosisSafe safe, bytes memory data) {
+        FDGConfig memory c = readConfig();
+        safe = GnosisSafe(payable(vm.envOr("SAFE", IDisputeGameFactory(c.dgfAddress).owner())));
+        console.log("Safe:", address(safe));
+
+        GameType gameType = GameType.wrap(c.gameType);
+        address gameImpl = vm.envAddress("GAME_IMPL");
+        bool setBond = vm.envOr("SET_INITIAL_BOND", false);
+        IMulticall3.Call3[] memory calls = new IMulticall3.Call3[](setBond ? 2 : 1);
+        // Explicit signature: setImplementation is overloaded.
+        calls[0] = IMulticall3.Call3(
+            c.dgfAddress, false, abi.encodeWithSignature("setImplementation(uint32,address)", gameType, gameImpl)
+        );
+        if (setBond) {
+            console.log("Initial bond (wei):", c.initialBondWei);
+            calls[1] = IMulticall3.Call3(
+                c.dgfAddress, false, abi.encodeCall(IDisputeGameFactory.setInitBond, (gameType, c.initialBondWei))
+            );
+        }
+        data = abi.encodeCall(IMulticall3.aggregate3, (calls));
     }
 }

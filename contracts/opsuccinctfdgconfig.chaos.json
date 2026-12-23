@@ -1,32 +1,21 @@
 {
-  "activateContracts": false,
-  "aggregationVkey": "0x006e44fdc80f40316d3ac6d7b09a8675996a9f54c18fd1d290c5026d86544850",
-  "anchorStateRegistryAddress": "0xA1660A69B22C67Cb119610b1b5c575F2656d2836",
-  "celoSuperchainConfigAddress": "0xc731e02cb012e8d6e6f36cffb05d300e262d34bf",
+  "aggregationVkey": "0x006e13ec2d770e36d0d2825a8295988e03fc11df676b3534af7a2a8d886bbd68",
+  "asrAddress": "0xA1660A69B22C67Cb119610b1b5c575F2656d2836",
   "challengerAddresses": [
     "0xEabe88e0b59454090a6345dab2eC5A4e97e541c0"
   ],
   "challengerBondWei": 1000000000000000,
-  "configureContracts": false,
-  "disputeGameFactoryAddress": "0x338ac809e6a045cfc8aeb16ff8a4329147b61afb",
-  "disputeGameFinalityDelaySeconds": 3600,
-  "existingAnchorStateRegistry": "0x0000000000000000000000000000000000000000",
-  "existingDisputeGameFactoryProxy": "0x0000000000000000000000000000000000000000",
+  "dgfAddress": "0x338ac809e6a045cfc8aeb16ff8a4329147b61afb",
   "fallbackTimeoutFpSecs": 172800,
   "gameType": 42,
   "initialBondWei": 1000000000000000,
   "maxChallengeDuration": 3600,
   "maxProveDuration": 7200,
-  "optimismPortal2Address": "0x101f7d8038beb55d92919e9f944feb0faf211a9b",
   "permissionlessMode": false,
   "proposerAddresses": [
     "0x33179D89192B89c6bdF8e7259425DdB58E21A068"
   ],
-  "rangeVkeyCommitment": "0x543e17e82c4bf2064558a6c56d7e373e6fcb824900c9816d53272ca32b321746",
+  "rangeVkeyCommitment": "0x2d0b033e6df042301f7558f44475b2c876e9b6ea1986b9fa20ac881c395ec1a8",
   "rollupConfigHash": "0x33d0f9f5df331b6932bae38372f825632d5183c190a2c3327d5b1d87120695de",
-  "startingL2BlockNumber": 21412153,
-  "startingRoot": "0x3bbef766f7a29aafe3c955c6584d5d27b38db0297809f5915f20a83a6f7a2ebc",
-  "systemConfigAddress": "0x6baf5959cc06a39793c338e6586f49473c731b4c",
-  "useSp1MockVerifier": false,
   "verifierAddress": "0xd685a80aF2d1761648e56716af4868d850Dae49B"
 }
