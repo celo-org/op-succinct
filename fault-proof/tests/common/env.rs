@@ -121,13 +121,11 @@ pub fn test_config(
     rollup_config_hash: B256,
 ) -> FaultDisputeGameConfig {
     FaultDisputeGameConfig {
-        activate_contracts: false,
         aggregation_vkey: aggregation_vkey.to_string(),
         // The fixture deploys its own DGF, ASR and mock verifier.
         asr_address: Address::ZERO.to_string(),
         challenger_addresses: vec![CHALLENGER_ADDRESS.to_string()],
         challenger_bond_wei: CHALLENGER_BOND.to::<u64>(),
-        configure_contracts: true,
         dgf_address: Address::ZERO.to_string(),
         fallback_timeout_fp_secs: FALLBACK_TIMEOUT.to::<u64>(),
         game_type: TEST_GAME_TYPE,
@@ -675,7 +673,6 @@ impl TestEnvironment {
         config.dgf_address = self.deployed.factory.to_string();
         config.asr_address = self.deployed.anchor_state_registry.to_string();
         config.verifier_address = verifier_address.to_string();
-        config.configure_contracts = false;
         let config_file = tempfile::Builder::new().suffix(".json").tempfile()?;
         std::fs::write(config_file.path(), serde_json::to_string_pretty(&config)?)?;
 
@@ -692,7 +689,6 @@ impl TestEnvironment {
             .arg(self.private_keys.deployer)
             .arg("--json")
             .env("CONFIG_PATH", config_file.path())
-            .env("ACCESS_MANAGER", self.deployed.access_manager.to_string())
             .current_dir(&contracts_dir)
             .output()
             .context("Failed to execute forge script")?;

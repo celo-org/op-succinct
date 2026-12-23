@@ -63,7 +63,7 @@ peak open games
   + concurrency buffer
 
 proposer capital
-  = INITIAL_BOND_WEI * peak open games
+  = INITIAL_BOND * peak open games
   + L1 gas reserve
 ```
 
@@ -76,7 +76,7 @@ It should also make invalid or abandoned proposals costly, especially when propo
 
 ## Configure and Review Bonds
 
-Set `INITIAL_BOND_WEI` and `CHALLENGER_BOND_WEI` during [contract deployment](./deploy.md#optional-environment-variables).
+Set `INITIAL_BOND` and `CHALLENGER_BOND_WEI` during [contract deployment](./deploy.md#optional-environment-variables).
 See the [upgrade guide](./upgrade.md) when changing bond configuration after deployment.
 
 Review both bonds after changes to workload, proposal interval, data availability mode, program version, proving rate, L1 fees, or asset exchange rates.

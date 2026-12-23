@@ -24,9 +24,6 @@ const DEFAULT_BOND_WEI: u64 = 1_000_000_000_000_000; // 0.001 ETH
 /// - `INITIAL_BOND`, `CHALLENGER_BOND_WEI` (0.001 ETH)
 /// - `PERMISSIONLESS_MODE` (false), otherwise comma-separated `PROPOSER_ADDRESSES` and
 ///   `CHALLENGER_ADDRESSES`
-/// - `CONFIGURE_CONTRACTS` (true): register the implementation and set the bond with the deployer
-///   key (false when a Safe owns the DGF); `ACTIVATE_CONTRACTS` (false): also set the respected
-///   game type
 async fn update_fdg_config() -> Result<()> {
     let (dgf_address, asr_address, verifier_address) =
         (required_address("DGF")?, required_address("ASR")?, required_address("VERIFIER")?);
@@ -36,12 +33,10 @@ async fn update_fdg_config() -> Result<()> {
     let addresses = |key| if permissionless_mode { vec![] } else { parse_addresses(key) };
 
     let config = FaultDisputeGameConfig {
-        activate_contracts: env_or("ACTIVATE_CONTRACTS", false)?,
         aggregation_vkey: shared.aggregation_vkey,
         asr_address,
         challenger_addresses: addresses("CHALLENGER_ADDRESSES"),
         challenger_bond_wei: env_or("CHALLENGER_BOND_WEI", DEFAULT_BOND_WEI)?,
-        configure_contracts: env_or("CONFIGURE_CONTRACTS", true)?,
         dgf_address,
         fallback_timeout_fp_secs: env_or("FALLBACK_TIMEOUT", TWO_WEEKS_IN_SECONDS)?,
         game_type: env_or("GAME_TYPE", 42)?,

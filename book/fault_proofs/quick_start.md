@@ -1,6 +1,6 @@
 # Quick Start Guide: OP Succinct Fault Dispute Game
 
-This guide provides the fastest path to try out OP Succinct fault dispute games by deploying contracts and running a proposer to create games.
+This guide provides the fastest path to try out OP Succinct fault dispute games by deploying a game implementation and running a proposer to create games.
 
 ```admonish note
 For EigenDA, configure the additional environment variables in the
@@ -15,6 +15,7 @@ For EigenDA, configure the additional environment variables in the
 - L1 and L2 archive node RPC endpoints
   - L2 node should be configured with SafeDB enabled.
   - See [SafeDB Configuration](./best_practices.md#safe-db-configuration) for more details.
+- An existing `DisputeGameFactory`, owned by a Safe, and `AnchorStateRegistry`
 - ETH on L1 for:
   - Contract deployment
   - Game bonds (configurable in factory)
@@ -43,7 +44,7 @@ cd ..
 
 ## Step 2: Configure environment
 
-Create a `.env` file in the project root. See [this guide](deploy.md#prerequisites) for more details on these environment variables:
+Create a `.env` file in the project root. See [this guide](deploy.md#contract-configuration) for more details on these environment variables:
 
 ```env
 # example .env file
@@ -52,9 +53,14 @@ L2_RPC=<YOUR_L2_RPC_URL>
 L2_NODE_RPC=<YOUR_L2_NODE_RPC_URL>
 PRIVATE_KEY=<YOUR_PRIVATE_KEY>
 
-# Required - set these values
+# Existing contracts
+DGF=<DISPUTE_GAME_FACTORY>
+ASR=<ANCHOR_STATE_REGISTRY>
+VERIFIER=<MOCK_VERIFIER_FROM_STEP_3>
+
+# Game
 GAME_TYPE=42
-DISPUTE_GAME_FINALITY_DELAY_SECONDS=604800
+INITIAL_BOND=1000000000000000
 MAX_CHALLENGE_DURATION=604800
 MAX_PROVE_DURATION=86400
 
@@ -66,9 +72,6 @@ L1_BEACON_RPC=<L1_BEACON_RPC_URL>
 # Warning: Setting PERMISSIONLESS_MODE=true allows anyone to propose and challenge games. Ensure this behavior is intended for your deployment.
 # For a permissioned setup, set this to false and configure PROPOSER_ADDRESSES and CHALLENGER_ADDRESSES.
 PERMISSIONLESS_MODE=true
-
-# For testing, use mock verifier
-OP_SUCCINCT_MOCK=true
 ```
 
 ```admonish info
@@ -83,19 +86,24 @@ Obtaining a Test Private Key
 
 ## Step 3: Deploy contracts
 
-1. Deploy an SP1 mock verifier:
+1. Deploy an SP1 mock verifier and set its address as `VERIFIER` in `.env`:
 
     ```bash
     just deploy-mock-verifier
     ```
 
-2. Deploy the core fault dispute game contracts:
+2. Deploy the game implementation and an `AccessManager`:
 
     ```bash
-    just deploy-fdg-contracts
+    just fetch-fdg-config .env opsuccinctfdgconfig.json
+    DEPLOY_ACCESS_MANAGER=true just upgrade-game-impl .env opsuccinctfdgconfig.json
     ```
 
-Save the output addresses, particularly `ANCHOR_STATE_REGISTRY_ADDRESS` as "AnchorStateRegistry: 0x..." and `FACTORY_ADDRESS` as "Factory Proxy: 0x..."
+3. Register the implementation and set the initial bond through the Safe:
+
+    ```bash
+    SET_INITIAL_BOND=true just configure-game-impl-safe .env opsuccinctfdgconfig.json <GAME_IMPL> exec
+    ```
 
 ## Step 4: Run the Proposer
 
@@ -106,8 +114,8 @@ Save the output addresses, particularly `ANCHOR_STATE_REGISTRY_ADDRESS` as "Anch
     L1_RPC=<YOUR_L1_RPC_URL>
     L2_RPC=<YOUR_L2_RPC_URL>
     L2_NODE_RPC=<YOUR_L2_NODE_RPC_URL>
-    ANCHOR_STATE_REGISTRY_ADDRESS=<ANCHOR_STATE_REGISTRY_ADDRESS_FROM_DEPLOYMENT>
-    FACTORY_ADDRESS=<FACTORY_ADDRESS_FROM_DEPLOYMENT>
+    ANCHOR_STATE_REGISTRY_ADDRESS=<ANCHOR_STATE_REGISTRY>
+    FACTORY_ADDRESS=<DISPUTE_GAME_FACTORY>
     GAME_TYPE=42
     PRIVATE_KEY=<YOUR_PRIVATE_KEY>
     MOCK_MODE=true # Set to true for mock mode
@@ -151,8 +159,8 @@ Save the output addresses, particularly `ANCHOR_STATE_REGISTRY_ADDRESS` as "Anch
     L1_RPC=<YOUR_L1_RPC_URL>
     L2_RPC=<YOUR_L2_RPC_URL>
     L2_NODE_RPC=<YOUR_L2_NODE_RPC_URL>
-    ANCHOR_STATE_REGISTRY_ADDRESS=<ANCHOR_STATE_REGISTRY_ADDRESS_FROM_DEPLOYMENT>
-    FACTORY_ADDRESS=<FACTORY_ADDRESS_FROM_DEPLOYMENT>
+    ANCHOR_STATE_REGISTRY_ADDRESS=<ANCHOR_STATE_REGISTRY>
+    FACTORY_ADDRESS=<DISPUTE_GAME_FACTORY>
     GAME_TYPE=42
     PRIVATE_KEY=<YOUR_PRIVATE_KEY>
     ```

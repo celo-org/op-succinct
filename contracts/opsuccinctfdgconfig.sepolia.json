@@ -1,12 +1,10 @@
 {
-  "activateContracts": false,
   "aggregationVkey": "0x006e44fdc80f40316d3ac6d7b09a8675996a9f54c18fd1d290c5026d86544850",
   "asrAddress": "0xe689F6d101a6aFeBddB093c59D4fB5B3087561a7",
   "challengerAddresses": [
     "0x5e6450D449A90ECd9D07A01B2c97ADC6C8771A41"
   ],
   "challengerBondWei": 1000000000000000,
-  "configureContracts": false,
   "dgfAddress": "0x57c45d82d1a995f1e135b8d7edc0a6bb5211cfaa",
   "fallbackTimeoutFpSecs": 1209600,
   "gameType": 42,

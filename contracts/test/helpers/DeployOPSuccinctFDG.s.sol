@@ -5,6 +5,7 @@ pragma solidity ^0.8.15;
 import {GameType, Hash, Proposal} from "src/dispute/lib/Types.sol";
 
 // Interfaces
+import {IDisputeGame} from "interfaces/dispute/IDisputeGame.sol";
 import {IDisputeGameFactory} from "interfaces/dispute/IDisputeGameFactory.sol";
 import {ISystemConfig} from "interfaces/L1/ISystemConfig.sol";
 
@@ -60,7 +61,8 @@ contract DeployOPSuccinctFDG is OPSuccinctFDGScript {
         optimismPortal2 = address(new MockOptimismPortal2(gameType, finalityDelay));
         accessManager = address(deployAccessManager(c));
         gameImplementation = address(deployGameImplementation(c, accessManager));
-        execute(configureCalls(c, gameImplementation));
+        IDisputeGameFactory(c.dgfAddress).setInitBond(gameType, c.initialBondWei);
+        IDisputeGameFactory(c.dgfAddress).setImplementation(gameType, IDisputeGame(gameImplementation));
         vm.stopBroadcast();
 
         return (c.dgfAddress, gameImplementation, c.verifierAddress, c.asrAddress, accessManager, optimismPortal2);

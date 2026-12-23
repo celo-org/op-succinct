@@ -1,138 +1,97 @@
 # Deploying OP Succinct Fault Dispute Game
 
-This guide explains how to deploy the OP Succinct Fault Dispute Game contracts using the `DeployOPSuccinctFDG.s.sol` script.
+This guide explains how to deploy an `OPSuccinctFaultDisputeGame` implementation for an existing OP Stack chain.
 
 ## Overview
 
-The deployment script performs the following actions:
+1. `just fetch-fdg-config` writes the deployment config, including the vkeys and rollup config hash.
+2. `just upgrade-game-impl` deploys the game implementation and, if requested, a new `AccessManager`.
+3. `just configure-game-impl-safe` registers the implementation, and optionally sets the initial bond, through the Safe that owns the `DisputeGameFactory`.
 
-1. Deploys the `DisputeGameFactory` implementation and proxy.
-2. Deploys the `AnchorStateRegistry` implementation and proxy.
-3. Deploys a mock `OptimismPortal2` for testing.
-4. Deploys the `AccessManager` and configures it for permissionless games.
-5. Deploys either a mock SP1 verifier for testing or uses a provided verifier address.
-6. Deploys the `OPSuccinctFaultDisputeGame` implementation.
-7. Configures the factory with initial bond and game implementation.
+The `DisputeGameFactory`, `AnchorStateRegistry` and SP1 verifier must already be deployed.
 
 ## Prerequisites
 
-- [Foundry](https://book.getfoundry.sh/getting-started/installation) installed.
-- Access to an Ethereum node (local or network).
-- Environment variables properly configured.
-
-| Parameter | Description |
-|-----------|-------------|
-| `L1_RPC` | L1 Archive Node. |
-| `L2_RPC` | L2 Execution Node (`op-geth`). |
-| `L2_NODE_RPC` | L2 Rollup Node (`op-node`). |
-| `PRIVATE_KEY` | Private key for the account that will be deploying the contract. |
-| `ETHERSCAN_API_KEY` | Etherscan API key used for verifying the contract (optional). |
+- [Foundry](https://book.getfoundry.sh/getting-started/installation) and [just](https://github.com/casey/just) installed.
+- A Safe that owns the `DisputeGameFactory`.
+- A funded deployer key. It needs no permissions on the existing contracts.
 
 ## Contract Configuration
 
-Create a `.env` file in the project root directory with the following variables:
+Create a `.env` file in the project root. See [`.env.example`](https://github.com/celo-org/op-succinct/blob/develop/.env.example) for a template.
 
 ### Required Environment Variables
 
-| Variable | Description | Example |
+| Variable | Description |
+|----------|-------------|
+| `L1_RPC` | L1 Archive Node. |
+| `L2_RPC` | L2 Execution Node (`op-geth`). |
+| `L2_NODE_RPC` | L2 Rollup Node (`op-node`). |
+| `PRIVATE_KEY` | Deployer key. |
+| `DGF` | Address of the `DisputeGameFactory`. |
+| `ASR` | Address of the `AnchorStateRegistry`. |
+| `VERIFIER` | Address of the SP1 verifier. For testing, deploy a mock with `just deploy-mock-verifier`. |
+
+### Optional Environment Variables
+
+| Variable | Description | Default |
 |----------|-------------|---------|
-| `L1_BEACON_RPC` | L1 Consensus (Beacon) Node. Could be required for integrations that access consensus-layer data. |
-| `GAME_TYPE` | Unique identifier for the game type (uint32). In almost all cases, to use the OP Succinct Fault Dispute Game, this should be set to 42. | `42` |
-| `DISPUTE_GAME_FINALITY_DELAY_SECONDS` | Delay before finalizing dispute games. | `604800` for 7 days |
-| `MAX_CHALLENGE_DURATION` | Maximum duration for challenges in seconds. | `604800` for 7 days |
-| `MAX_PROVE_DURATION` | Maximum duration for proving in seconds. | `86400` for 1 day |
-| `PROPOSER_ADDRESSES` | Comma-separated list of addresses allowed to propose games. Ignored if `PERMISSIONLESS_MODE` is true. | `0x123...,0x456...` |
-| `CHALLENGER_ADDRESSES` | Comma-separated list of addresses allowed to challenge games. Ignored if `PERMISSIONLESS_MODE` is true. | `0x123...,0x456...` |
-
-### SP1 Verifier Configuration
-
-**For testing**: Set `OP_SUCCINCT_MOCK=true`. The deployment script will automatically deploy a new `SP1MockVerifier` contract — no need to set `VERIFIER_ADDRESS`.
-
-**For production**: Leave `OP_SUCCINCT_MOCK` unset (defaults to `false`) and optionally set `VERIFIER_ADDRESS` to a custom verifier. If `VERIFIER_ADDRESS` is not set, it defaults to Succinct's official Plonk VerifierGateway.
-
-## Deployment
-
-Run the following command. This automatically detects configurations based on the contents of the `elf` directory, environment variables, and the L2.  
-
-```bash
-just deploy-fdg-contracts
-```
-
-## Optional Environment Variables
-
-The deployment script deploys the contracts with the following parameters:
-
-| Variable | Description | Example |
-|----------|-------------|---------|
-| `INITIAL_BOND_WEI` | Initial bond for the game. | 1_000_000_000_000_000 (for 0.001 ETH) |
-| `CHALLENGER_BOND_WEI` | Challenger bond for the game. | 1_000_000_000_000_000 (for 0.001 ETH) |
-| `OPTIMISM_PORTAL2_ADDRESS` | Address of an existing OptimismPortal2 contract. Default: if unset, a fresh `MockOptimismPortal2` is deployed. | `0x...` |
-| `PERMISSIONLESS_MODE` | If set to true, anyone can propose or challenge games. Default: `false` | `true` or `false` |
-| `FALLBACK_TIMEOUT_FP_SECS` | Timeout in seconds after which permissionless proposing is allowed if no proposal has been made. | `1209600` (for 2 weeks) |
-| `STARTING_L2_BLOCK_NUMBER` | Starting L2 block number in decimal. Default: \<Latest L2 Finalized block\> - \<Number of blocks since the `DISPUTE_GAME_FINALITY_SECONDS`>  | `786000` |
-| `VERIFIER_ADDRESS` | Default: Succinct's official Plonk VerifierGateway. Address of the `ISP1Verifier` contract used to verify proofs. **Ignored when `OP_SUCCINCT_MOCK=true`**. | `0x...` |
-| `OP_SUCCINCT_MOCK` | Default: `false`. If `true`, the deployment script automatically deploys a new `SP1MockVerifier` for testing (faster and cheaper than real proofs). | `true` or `false` |
+| `L1_BEACON_RPC` | L1 Consensus (Beacon) Node, for integrations that access consensus-layer data. | |
+| `ETHERSCAN_API_KEY` | Verifies the deployed contracts on Etherscan. | |
+| `GLAMSTERDAM` | Set to `true` on L1s with Glamsterdam gas pricing. | `false` |
+| `GAME_TYPE` | Game type (uint32). | `42` |
+| `MAX_CHALLENGE_DURATION` | Maximum duration for challenges in seconds. | `604800` (7 days) |
+| `MAX_PROVE_DURATION` | Maximum duration for proving in seconds. | `86400` (1 day) |
+| `INITIAL_BOND` | Proposer bond in wei, applied during [registration](#registration) with `SET_INITIAL_BOND=true`. | `1000000000000000` (0.001 ETH) |
+| `CHALLENGER_BOND_WEI` | Challenger bond in wei. | `1000000000000000` (0.001 ETH) |
 
 Use `cast --to-wei <value> eth` to convert the value to wei to avoid mistakes.
-
 See [Bond Economics and Sizing](./bond_economics.md) for bond roles and sizing considerations.
+
+These variables only apply to a new `AccessManager`:
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `PERMISSIONLESS_MODE` | If `true`, anyone can propose or challenge games. | `false` |
+| `PROPOSER_ADDRESSES` | Comma-separated proposers. Required unless `PERMISSIONLESS_MODE=true`. | |
+| `CHALLENGER_ADDRESSES` | Comma-separated challengers. Required unless `PERMISSIONLESS_MODE=true`. | |
+| `FALLBACK_TIMEOUT` | [Fallback timeout](#fallback-timeout-mechanism) in seconds. | `1209600` (2 weeks) |
 
 ### Fallback Timeout Mechanism
 
-The `FALLBACK_TIMEOUT_FP_SECS` parameter configures a permissionless fallback timeout mechanism for proposal creation:
+Once `FALLBACK_TIMEOUT` seconds have passed since the last proposal, anyone can propose, regardless of `PROPOSER_ADDRESSES`.
+Every new proposal resets the timeout. It is fixed when the `AccessManager` is deployed, and does not affect challenger permissions.
 
-- **Default**: If not set, defaults to 2 weeks (1209600 seconds)
-- **Behavior**: After the specified timeout has elapsed since the last proposal, anyone can create a new proposal regardless of the `PROPOSER_ADDRESSES` configuration
-- **Reset**: The timeout is reset every time a valid proposal is created
-- **Immutable**: The timeout value is set during deployment and cannot be changed later
-- **Scope**: Only affects proposer permissions; challenger permissions are unaffected
+## Deployment
 
-This mechanism ensures that if approved proposers become inactive, the system can still progress through permissionless participation after a reasonable delay.
+Fetch the config into `contracts/opsuccinctfdgconfig.json`:
 
-## Post-Deployment
+```bash
+just fetch-fdg-config .env opsuccinctfdgconfig.json
+```
 
-After deployment, the script will output the addresses of:
+Deploy the implementation. The first deployment of a game type also needs an `AccessManager`:
 
-- Factory Proxy.
-- Game Implementation.
-- SP1 Verifier.
-- OptimismPortal2.
-- Anchor State Registry.
-- Access Manager.
+```bash
+DEPLOY_ACCESS_MANAGER=true just upgrade-game-impl .env opsuccinctfdgconfig.json
+```
 
-Save these addresses for future reference and configuration of other components.
+Without `DEPLOY_ACCESS_MANAGER=true`, the new implementation reuses the `AccessManager` of the registered one. Set `ACCESS_MANAGER=0x...` to use another.
 
-## Security Considerations
+The deployer key owns the new `AccessManager`.
 
-- The deployer address will be set as the factory owner.
-- Initial parameters are set for testing - adjust for production.
-- The mock SP1 verifier (`OP_SUCCINCT_MOCK=true`) should ONLY be used for testing.
-- For production deployments:
-  - Provide a valid `VERIFIER_ADDRESS`.
-  - Configure proper `ROLLUP_CONFIG_HASH`, `AGGREGATION_VKEY`, and `RANGE_VKEY_COMMITMENT`. If you used the `just deploy-fdg-contracts` script, these parameters should have been automatically set correctly using `fetch_fault_dispute_game_config.rs`.
-  - Set the `OPTIMISM_PORTAL2_ADDRESS` environment variable, instead of using the default mock portal.
-  - Review and adjust finality delay and duration parameters.
-  - Consider access control settings.
+## Registration
 
-## Troubleshooting
+Print the Safe transaction hash, then execute the transaction. A new game type has no initial bond, so set it too:
 
-Common issues and solutions:
+```bash
+export SET_INITIAL_BOND=true
+just configure-game-impl-safe .env opsuccinctfdgconfig.json <GAME_IMPL> hash
+just configure-game-impl-safe .env opsuccinctfdgconfig.json <GAME_IMPL> exec
+```
 
-1. **Compilation Errors**:
-   - Ensure Foundry is up to date (run `foundryup`).
-   - Run `forge clean && forge build`.
+Without `SET_INITIAL_BOND=true`, the current bond is kept.
 
-2. **Deployment Failures**:
-   - Check RPC connection.
-   - Verify sufficient ETH balance.
-   - Confirm environment variables are set correctly.
+If the Safe needs more than one signature, pass the owners' signatures as `SIG=0x...`.
 
-## Next Steps
-
-After deployment:
-
-1. Update the proposer configuration with the factory address.
-2. Configure the challenger with the game parameters.
-3. Test the deployment with a sample game.
-4. Monitor initial games for correct behavior.
-5. For production: Replace mock OptimismPortal2 with the real implementation.
+To make a new game type canonical, the guardian must also call `setRespectedGameType` on the `AnchorStateRegistry`. See [Set respected game type](../migration.md#21-set-respected-game-type).

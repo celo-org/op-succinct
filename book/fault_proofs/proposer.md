@@ -337,7 +337,7 @@ To perform a hardfork with zero downtime:
    just fetch-fdg-config .env opsuccinctfdgconfig.json
    just upgrade-game-impl .env opsuccinctfdgconfig.json
    ```
-   This deploys a new implementation with the updated vkeys from the fetched config. With `configureContracts` set, it also updates the factory to use it; otherwise register it through the factory owner's Safe with `just configure-game-impl-safe`.
+   This deploys a new implementation with the updated vkeys from the fetched config. Register it through the factory owner's Safe with `just configure-game-impl-safe`.
 
 2. **Start new proposer**
 

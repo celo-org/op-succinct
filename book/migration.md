@@ -157,45 +157,36 @@ Key differences for migration (vs. greenfield deploy):
 
 | Variable | Migration Value |
 |----------|----------------|
-| `FACTORY_ADDRESS` | Your **existing** `DisputeGameFactory` proxy address |
-| `OPTIMISM_PORTAL2_ADDRESS` | Your **existing** `OptimismPortal2` address |
-| `ANCHOR_STATE_REGISTRY` | Your **existing** `AnchorStateRegistry` proxy address |
-| `PRIVATE_KEY` | Must be the **Factory Owner** key |
+| `DGF` | Your **existing** `DisputeGameFactory` proxy address |
+| `ASR` | Your **existing** `AnchorStateRegistry` proxy address |
+| `VERIFIER` | The SP1 verifier address |
 | `GAME_TYPE` | `42` |
+| `INITIAL_BOND` | Initial bond in wei; a new game type starts with none |
 
 ##### 1.3 Access control configuration
 
-Configure proposer and challenger access control as described in the [deployment guide](./fault_proofs/deploy.md#required-environment-variables). Permissioned mode (`PERMISSIONLESS_MODE=false`) is recommended for initial migration. See [Fallback Timeout Mechanism](./fault_proofs/deploy.md#fallback-timeout-mechanism) for details on permissionless fallback behavior.
+Configure proposer and challenger access control as described in the [deployment guide](./fault_proofs/deploy.md#optional-environment-variables). Permissioned mode (`PERMISSIONLESS_MODE=false`) is recommended for initial migration. See [Fallback Timeout Mechanism](./fault_proofs/deploy.md#fallback-timeout-mechanism) for details on permissionless fallback behavior.
 
 ##### 1.4 Deploy and register
 
-Use the [upgrade script](./fault_proofs/upgrade.md#upgrade-command) to deploy `OPSuccinctFaultDisputeGame` and register it in your existing factory. The script calls `DisputeGameFactory.setImplementation(42, newImpl)`.
+Follow the [deployment guide](./fault_proofs/deploy.md#deployment) to deploy `OPSuccinctFaultDisputeGame` with a new `AccessManager`, then register it and set the initial bond through the Safe that owns your factory:
 
 ```bash
-# Dry run first to verify
-DRY_RUN=true just upgrade-fault-dispute-game
-
-# Execute
-DRY_RUN=false just upgrade-fault-dispute-game
+just fetch-fdg-config .env opsuccinctfdgconfig.json
+DEPLOY_ACCESS_MANAGER=true just upgrade-game-impl .env opsuccinctfdgconfig.json
+SET_INITIAL_BOND=true just configure-game-impl-safe .env opsuccinctfdgconfig.json <GAME_IMPL> exec
 ```
 
-You must also set the initial bond for the new game type. If the upgrade script does not call `setInitBond`, run it manually:
-
-```bash
-cast send $FACTORY_ADDRESS "setInitBond(uint32,uint256)" 42 $INITIAL_BOND_WEI \
-  --rpc-url $L1_RPC --private-key $PRIVATE_KEY
-```
-
-For bond sizing guidance, see the [deployment guide](./fault_proofs/deploy.md#optional-environment-variables).
+For bond sizing guidance, see [Bond Economics and Sizing](./fault_proofs/bond_economics.md).
 
 ##### 1.5 Verify registration
 
 ```bash
 # Should return the new implementation address (non-zero)
-cast call $FACTORY_ADDRESS "gameImpls(uint32)" 42 --rpc-url $L1_RPC
+cast call $DGF "gameImpls(uint32)" 42 --rpc-url $L1_RPC
 
 # Should return the bond amount
-cast call $FACTORY_ADDRESS "initBonds(uint32)" 42 --rpc-url $L1_RPC
+cast call $DGF "initBonds(uint32)" 42 --rpc-url $L1_RPC
 ```
 
 See the [upgrade verification](./fault_proofs/upgrade.md#verification) guide for more details.

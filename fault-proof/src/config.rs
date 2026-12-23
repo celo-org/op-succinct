@@ -418,12 +418,10 @@ impl OPStackGameValidatorConfig {
 /// `contracts/script/fp/shared/OPSuccinctFDGScript.sol`: the fields must match that struct one to
 /// one.
 pub struct FaultDisputeGameConfig {
-    pub activate_contracts: bool,
     pub aggregation_vkey: String,
     pub asr_address: String,
     pub challenger_addresses: Vec<String>,
     pub challenger_bond_wei: u64,
-    pub configure_contracts: bool,
     pub dgf_address: String,
     pub fallback_timeout_fp_secs: u64,
     pub game_type: u32,

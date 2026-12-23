@@ -56,9 +56,10 @@ upgrade-l2oo l1_rpc admin_pk etherscan_api_key="":
 
 # Fault dispute game (FDG) deployment:
 #   .env.{network} -> fetch-fdg-config -> contracts/opsuccinctfdgconfig.{network}.json
-#   -> upgrade-game-impl (deploys the impl, registers it when configureContracts)
-#   -> configure-game-impl-safe (registers it through the Safe owning the DGF)
+#   -> upgrade-game-impl (deploys the impl; DEPLOY_ACCESS_MANAGER=true also deploys a new AccessManager)
+#   -> configure-game-impl-safe (registers it through the Safe owning the DGF; SET_INITIAL_BOND=true also sets the bond)
 # Set GLAMSTERDAM=true for L1s with Glamsterdam gas pricing.
+# RPC_URL overrides L1_RPC in the last two, e.g. to deploy to a local fork.
 
 # Write contracts/<config_file>: vkeys and rollup config hash for the chain, the rest from <env_file>
 fetch-fdg-config env_file config_file *features='':
@@ -69,12 +70,13 @@ fetch-fdg-config env_file config_file *features='':
         cargo run --bin fetch-fault-dispute-game-config --release {{ if features == "" { "" } else { "--features " + features } }} \
         -- --env-file {{env_file}}
 
-# Deploy a game impl from contracts/<config_file>, plus an AccessManager unless ACCESS_MANAGER=0x... is set
+# Deploy a game impl from contracts/<config_file>
 upgrade-game-impl env_file config_file:
     #!/usr/bin/env bash
     set -euo pipefail
     set -a; source {{env_file}}; set +a
-    : "${L1_RPC:?L1_RPC not set}" "${PRIVATE_KEY:?PRIVATE_KEY not set}"
+    L1_RPC="${RPC_URL:-${L1_RPC:?L1_RPC not set}}"
+    : "${PRIVATE_KEY:?PRIVATE_KEY not set}"
 
     # Glamsterdam repriced state creation, so forge's local gas simulation underestimates CREATE gas.
     # Probe: deploying 256 bytes of code costs ~105k gas before Glamsterdam, ~420k after.
@@ -98,7 +100,7 @@ configure-game-impl-safe env_file config_file game_impl mode="hash":
     #!/usr/bin/env bash
     set -euo pipefail
     set -a; source {{env_file}}; set +a
-    : "${L1_RPC:?L1_RPC not set}"
+    L1_RPC="${RPC_URL:-${L1_RPC:?L1_RPC not set}}"
     cd contracts
     export CONFIG_PATH="{{config_file}}" GAME_IMPL="{{game_impl}}"
     case "{{mode}}" in
